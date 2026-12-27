@@ -127,12 +127,14 @@ def identity_view(card_id: str):
     start, end, foreground = palettes.get(row["theme"], palettes["midnight"])
     name = html.escape(str(row["display_name"]))
     work = html.escape(str(row["work"] or "Developer"))
+    background = html.escape(str(row["background"] or ""))
     age = int(row["age"])
     card_id_safe = html.escape(str(row["id"]))
     photo = html.escape(str(row["photo_url"] or ""), quote=True)
     signature = html.escape(str(row["signature_url"] or ""), quote=True)
     photo_html = f'<img class="photo" src="{photo}" alt="Profile photo">' if photo else ""
     signature_html = f'<img class="signature" src="{signature}" alt="Signature">' if signature else ""
+    background_html = f'<p class="description">{background}</p>' if background else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{name} — NOTEMETQ Developer Authority</title>
@@ -141,11 +143,11 @@ def identity_view(card_id: str):
 .card{{width:min(760px,100%);padding:clamp(24px,5vw,48px);border:1px solid #ffffff30;border-radius:28px;background:linear-gradient(135deg,{start},{end});box-shadow:0 24px 80px #0008}}
 .brand{{font-size:12px;letter-spacing:.24em;font-weight:800;opacity:.75}}h1{{font-size:clamp(30px,6vw,52px);margin:18px 0 8px}}.role{{opacity:.8;font-size:18px}}
 .photo{{width:112px;height:112px;object-fit:cover;border-radius:18px;margin-top:24px;border:1px solid #ffffff55}}
-.signature{{display:block;max-width:220px;max-height:72px;object-fit:contain;margin-top:18px}}
+.signature{{display:block;max-width:220px;max-height:72px;object-fit:contain;margin-top:18px}}.description{{margin-top:18px;line-height:1.5;opacity:.8}}
 .id{{display:block;margin-top:30px;font:12px ui-monospace,monospace;opacity:.65}}
 .verified{{margin-top:22px;padding:10px 14px;border:1px solid #ffffff40;border-radius:999px;display:inline-block;font-size:12px;letter-spacing:.08em}}
 </style></head><body><main class="card"><div class="brand">NOTQSHO / NOTEMETQ</div>
-<h1>{name}</h1><div class="role">{work} · Age {age}</div>{photo_html}{signature_html}
+<h1>{name}</h1><div class="role">{work} · Age {age}</div>{photo_html}{signature_html}{background_html}
 <div class="verified">DEVELOPER AUTHORITY IDENTITY</div><small class="id">{card_id_safe}</small>
 </main></body></html>"""
 
