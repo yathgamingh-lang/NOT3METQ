@@ -127,6 +127,7 @@ def identity_view(card_id: str):
     start, end, foreground = palettes.get(row["theme"], palettes["midnight"])
     name = html.escape(str(row["display_name"]))
     work = html.escape(str(row["work"] or "Developer"))
+    age = int(row["age"])
     card_id_safe = html.escape(str(row["id"]))
     photo = html.escape(str(row["photo_url"] or ""), quote=True)
     signature = html.escape(str(row["signature_url"] or ""), quote=True)
@@ -144,7 +145,7 @@ def identity_view(card_id: str):
 .id{{display:block;margin-top:30px;font:12px ui-monospace,monospace;opacity:.65}}
 .verified{{margin-top:22px;padding:10px 14px;border:1px solid #ffffff40;border-radius:999px;display:inline-block;font-size:12px;letter-spacing:.08em}}
 </style></head><body><main class="card"><div class="brand">NOTQSHO / NOTEMETQ</div>
-<h1>{name}</h1><div class="role">{work} · Age {int(row["age"])}</div>{photo_html}{signature_html}
+<h1>{name}</h1><div class="role">{work} · Age {age}</div>{photo_html}{signature_html}
 <div class="verified">DEVELOPER AUTHORITY IDENTITY</div><small class="id">{card_id_safe}</small>
 </main></body></html>"""
 
