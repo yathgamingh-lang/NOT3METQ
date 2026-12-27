@@ -71,13 +71,27 @@ jobs:
       - name: Capture media test diagnostics
         shell: pwsh
         run: |
-          $test = "desktop-app/csharp-assistant/source/tests/Itachi.Tests/MediaTests.cs"
-          Write-Host "===== MediaTests.cs ====="
-          Get-Content -LiteralPath $test
-          Write-Host "===== Media implementation locations ====="
-          Get-ChildItem "desktop-app/csharp-assistant/source/src" -Recurse -Filter *.cs |
-            Select-String -Pattern "couldn't write the edited copy|CutSilence|ffmpeg" -Context 5,12 |
-            ForEach-Object { $_.ToString(); $_.Context.PreContext; $_.Context.PostContext }
+          $root = (Resolve-Path "desktop-app/csharp-assistant/source").Path
+          $diag = Join-Path $root "media-source-diagnostics.txt"
+          "SOURCE ROOT: $root" | Set-Content -LiteralPath $diag
+          "===== C# FILE INVENTORY =====" | Add-Content -LiteralPath $diag
+          $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.cs)
+          $files.FullName | Add-Content -LiteralPath $diag
+          "===== MEDIA IMPLEMENTATION MATCHES =====" | Add-Content -LiteralPath $diag
+          $matches = @($files | Select-String -Pattern "CutSilence|couldn't write the edited copy|FFmpeg|ffmpeg" -Context 8,18)
+          if ($matches.Count -eq 0) {
+            "NO MEDIA MATCHES FOUND IN C# SOURCE" | Add-Content -LiteralPath $diag
+          } else {
+            foreach ($match in $matches) {
+              "FILE: $($match.Path) LINE: $($match.LineNumber)" | Add-Content -LiteralPath $diag
+              $match.Context.PreContext | Add-Content -LiteralPath $diag
+              $match.Line | Add-Content -LiteralPath $diag
+              $match.Context.PostContext | Add-Content -LiteralPath $diag
+              "-----" | Add-Content -LiteralPath $diag
+            }
+          }
+          Write-Host "===== MEDIA SOURCE DIAGNOSTICS ====="
+          Get-Content -LiteralPath $diag
           Write-Host "===== FFmpeg version ====="
           ffmpeg -version
           Write-Host "===== FFprobe version ====="
