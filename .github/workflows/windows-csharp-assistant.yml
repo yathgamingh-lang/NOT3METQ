@@ -71,7 +71,7 @@ jobs:
       - name: Run automated tests
         working-directory: desktop-app/csharp-assistant/source
         shell: bash
-        run: dotnet test tests/Itachi.Tests -c Release --no-build --nologo -v minimal
+        run: dotnet test tests/Itachi.Tests -c Release --nologo -v minimal
 
       - name: Check vulnerable NuGet dependencies
         working-directory: desktop-app/csharp-assistant/source
