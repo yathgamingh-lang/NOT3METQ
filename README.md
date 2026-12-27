@@ -40,4 +40,4 @@ See [desktop-integration/README.md](desktop-integration/README.md). The componen
 
 ## Build status
 
-The membership API and web flow are deployed. The original full desktop source tree is not yet committed to this repository, so a production Windows installer cannot be built from this repository until that source is added and the membership component is wired into its actual startup route.
+The membership API and web flow are deployed. The updated desktop source archive is available separately, but the full Tauri/Python desktop source tree is not yet committed to this repository. A Windows installer therefore cannot be built from GitHub yet. The Windows Actions workflow and build instructions are ready; see [docs/desktop-build.md](docs/desktop-build.md). Once the full desktop source is added under `frontend/`, the workflow can produce a downloadable NSIS installer artifact. It does not publish a GitHub Release.
