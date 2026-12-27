@@ -1,0 +1,18 @@
+# Standalone NOTEMETQ membership API. Neon provides persistent PostgreSQL storage.
+services:
+  - type: web
+    name: notemetq-membership-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/docker/Dockerfile.notemetq
+    dockerContext: .
+    healthCheckPath: /health/ready
+    autoDeploy: false
+    envVars:
+      - key: NOTEMETQ_DATABASE_URL
+        sync: false
+      - key: NOTEMETQ_PREMIUM_ACTIVATION_CODE
+        sync: false
+      - key: NOTEMETQ_ALLOWED_ORIGINS
+        value: https://notemetq-portal.onrender.com
