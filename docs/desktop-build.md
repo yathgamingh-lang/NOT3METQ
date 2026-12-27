@@ -54,3 +54,24 @@ npx tauri build --bundles nsis
 
 The NSIS installer is produced under
 `desktop-app/frontend/src-tauri/target/release/bundle/nsis/`.
+
+
+## NOT3METQ C# desktop AI assistant
+
+The supplied C# desktop source is kept separately at
+`desktop-app/csharp-assistant/` so it does not overwrite the existing
+membership API, web flow, or Tauri integration.
+
+The workflow is
+`.github/workflows/windows-csharp-assistant.yml`. It builds the .NET 10
+projects, downloads the small voice assets, runs
+`scripts/package.ps1`, and uploads
+`NOT3METQ-Setup-0.9.0.exe` as the
+`NOT3METQ-CSharp-Assistant-Installer` artifact.
+
+The C# installer connects to the already deployed API at
+`https://notemetq-membership-api.onrender.com` using the existing
+`/v1/notemetq/` endpoints. It does not create a second Render service or
+replace the Neon-backed membership database. Premium activation remains
+server-side in Render's `NOTEMETQ_PREMIUM_ACTIVATION_CODE` environment
+variable.
