@@ -47,15 +47,51 @@ jobs:
         shell: bash
         run: bash scripts/get-models.sh small
 
+      - name: Run automated tests
+        working-directory: desktop-app/csharp-assistant/source
+        shell: bash
+        run: dotnet test tests/Itachi.Tests -c Release --no-build --nologo -v minimal
+
+      - name: Check vulnerable NuGet dependencies
+        working-directory: desktop-app/csharp-assistant/source
+        shell: pwsh
+        run: |
+          dotnet list package --vulnerable --include-transitive
+
       - name: Package self-contained installer
         working-directory: desktop-app/csharp-assistant/source
         shell: pwsh
         run: ./scripts/package.ps1
 
-      - name: Upload Windows installer
+      - name: Scan installer with Microsoft Defender
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "desktop-app/csharp-assistant/source/dist/release/NOT3METQ-Setup-*.exe" | Select-Object -First 1
+          if (!$installer) { throw "Installer EXE was not produced." }
+          Update-MpSignature
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          if (!(Test-Path $mp)) { $mp = "$env:ProgramFiles\Microsoft Defender\MpCmdRun.exe" }
+          if (!(Test-Path $mp)) { throw "Microsoft Defender scanner was not found on this runner." }
+          & $mp -Scan -ScanType 3 -File $installer.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Microsoft Defender scan returned exit code $LASTEXITCODE." }
+          $detections = Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { $_.Resources -match [regex]::Escape($installer.FullName) }
+          if ($detections) { throw "Microsoft Defender reported a detection in the installer." }
+
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "desktop-app/csharp-assistant/source/dist/release/NOT3METQ-Setup-*.exe" | Select-Object -First 1
+          if (!$installer) { throw "Installer EXE was not produced." }
+          $hash = Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256
+          "$($hash.Hash)  $($installer.Name)" | Set-Content "desktop-app/csharp-assistant/source/dist/release/SHA256SUMS.txt" -Encoding ascii
+          Get-Content "desktop-app/csharp-assistant/source/dist/release/SHA256SUMS.txt"
+
+      - name: Upload Windows installer and checksum
         uses: actions/upload-artifact@v4
         with:
           name: NOT3METQ-CSharp-Assistant-Installer
-          path: desktop-app/csharp-assistant/source/dist/release/NOT3METQ-Setup-*.exe
+          path: |
+            desktop-app/csharp-assistant/source/dist/release/NOT3METQ-Setup-*.exe
+            desktop-app/csharp-assistant/source/dist/release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
