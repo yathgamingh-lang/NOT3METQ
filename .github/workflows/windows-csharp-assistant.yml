@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "desktop-app/csharp-assistant/**"
+      - "desktop-app/csharp-assistant/NOT3METQ-source.zip"
       - ".github/workflows/windows-csharp-assistant.yml"
 
 permissions:
@@ -24,8 +24,18 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Extract supplied source ZIP
+        shell: pwsh
+        run: |
+          $archive = "desktop-app/csharp-assistant/NOT3METQ-source.zip"
+          if (!(Test-Path $archive)) { throw "Upload NOT3METQ-source.zip to desktop-app/csharp-assistant/ first." }
+          $dest = "desktop-app/csharp-assistant/source"
+          if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+          Expand-Archive -LiteralPath $archive -DestinationPath $dest -Force
+          if (!(Test-Path "$dest/Directory.Build.props")) { throw "The ZIP does not contain the expected C# source root." }
+
       - name: Build desktop projects
-        working-directory: desktop-app/csharp-assistant
+        working-directory: desktop-app/csharp-assistant/source
         shell: bash
         run: |
           for p in src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do
@@ -33,12 +43,12 @@ jobs:
           done
 
       - name: Download small voice models
-        working-directory: desktop-app/csharp-assistant
+        working-directory: desktop-app/csharp-assistant/source
         shell: bash
         run: bash scripts/get-models.sh small
 
       - name: Package self-contained installer
-        working-directory: desktop-app/csharp-assistant
+        working-directory: desktop-app/csharp-assistant/source
         shell: pwsh
         run: ./scripts/package.ps1
 
@@ -46,6 +56,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NOT3METQ-CSharp-Assistant-Installer
-          path: desktop-app/csharp-assistant/dist/release/NOT3METQ-Setup-*.exe
+          path: desktop-app/csharp-assistant/source/dist/release/NOT3METQ-Setup-*.exe
           if-no-files-found: error
           retention-days: 30
