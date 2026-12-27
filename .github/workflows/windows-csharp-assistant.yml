@@ -81,8 +81,26 @@ jobs:
 
       - name: Run automated tests
         working-directory: desktop-app/csharp-assistant/source
-        shell: bash
-        run: dotnet test tests/Itachi.Tests -c Release --nologo -v normal
+        shell: pwsh
+        env:
+          FFREPORT: "file=ffmpeg-test-report.log:level=48"
+        run: |
+          dotnet test tests/Itachi.Tests -c Release --nologo -v normal --logger "console;verbosity=detailed"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "===== FFmpeg report (if generated) ====="
+            if (Test-Path "ffmpeg-test-report.log") { Get-Content "ffmpeg-test-report.log" -Tail 250 }
+            exit $LASTEXITCODE
+          }
+
+      - name: Upload FFmpeg diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOT3METQ-FFmpeg-diagnostics
+          path: |
+            desktop-app/csharp-assistant/source/ffmpeg-test-report.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Check vulnerable NuGet dependencies
         working-directory: desktop-app/csharp-assistant/source
