@@ -117,6 +117,7 @@ jobs:
           name: NOT3METQ-FFmpeg-diagnostics
           path: |
             desktop-app/csharp-assistant/source/ffmpeg-test-report.log
+            desktop-app/csharp-assistant/source/media-source-diagnostics.txt
           if-no-files-found: ignore
           retention-days: 7
 
