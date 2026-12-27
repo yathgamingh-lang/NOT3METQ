@@ -31,8 +31,10 @@ and choose **Run workflow**. The job installs Node.js 22.22, npm 11.19, and the
 stable Rust toolchain, runs frontend tests/build, and packages the NSIS
 installer.
 
-The resulting `NOTEMETQ-Windows-Installer` artifact is available from the
-successful workflow run for 14 days. This workflow does not publish a GitHub
+The NSIS setup displays the product, organization, and developer details and
+asks for confirmation before copying application files. The resulting
+`NOTEMETQ-Windows-Installer` artifact contains `NOTEMETQ.exe` and is available
+from the successful workflow run for 14 days. This workflow does not publish a GitHub
 Release or upload an EXE to Releases.
 
 ## Local build
