@@ -3,26 +3,32 @@
 The Windows installer workflow is defined in
 `.github/workflows/windows-desktop.yml`.
 
-## Required source layout
+## Add the desktop source
 
-The workflow expects the complete desktop project to be committed at:
+The repository keeps the membership backend and website at the root. The
+complete Tauri/Python desktop project is placed in `desktop-app/` so it does
+not overwrite those existing services.
 
-- `frontend/package.json`
-- `frontend/package-lock.json`
-- `frontend/src-tauri/Cargo.toml`
-- `frontend/src-tauri/tauri.conf.json`
+1. Extract `NOTEMETQ-final-source.zip`.
+2. Open PowerShell in the extracted `OpenUltron-ultron-v1.1.0` folder.
+3. Run `scripts/publish-to-not3metq.ps1`.
+4. The script checks GitHub CLI authentication, clones the existing
+   `yathgamingh-lang/NOT3METQ` repository, copies the desktop source into
+   `desktop-app/`, and creates a source commit. It does not create a Release
+   or upload an EXE.
 
-The updated desktop source archive is maintained separately until it is added to
-this repository. The repository currently contains the membership API, web
-membership flow, and desktop integration component; it does not yet contain the
-full Tauri/Python desktop application. The workflow deliberately fails with a
-clear message while those files are absent.
+Expected paths after publishing:
+
+- `desktop-app/frontend/package.json`
+- `desktop-app/frontend/package-lock.json`
+- `desktop-app/frontend/src-tauri/Cargo.toml`
+- `desktop-app/frontend/src-tauri/tauri.conf.json`
 
 ## Build
 
-After the desktop source is committed, open **Actions → Windows desktop build**
+After the source commit is pushed, open **Actions → Windows desktop build**
 and choose **Run workflow**. The job installs Node.js 22.22, npm 11.19, and the
-stable Rust toolchain, runs the frontend tests/build, and packages the NSIS
+stable Rust toolchain, runs frontend tests/build, and packages the NSIS
 installer.
 
 The resulting `NOTEMETQ-Windows-Installer` artifact is available from the
@@ -35,7 +41,7 @@ On Windows, install the current Visual Studio C++ Build Tools and WebView2
 runtime, then run:
 
 ```powershell
-cd frontend
+cd desktop-app\frontend
 npm install --global npm@11.19.0
 npm ci
 npm test -- --passWithNoTests
@@ -44,4 +50,4 @@ npx tauri build --bundles nsis
 ```
 
 The NSIS installer is produced under
-`frontend/src-tauri/target/release/bundle/nsis/`.
+`desktop-app/frontend/src-tauri/target/release/bundle/nsis/`.
