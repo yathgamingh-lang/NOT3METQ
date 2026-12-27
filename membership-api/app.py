@@ -37,8 +37,8 @@ class Card(BaseModel):
     display_name: str = Field(min_length=1, max_length=80)
     age: int = Field(ge=13, le=120)
     work: str = Field(default="", max_length=120)
-    photo_url: Optional[HttpUrl] = None
-    signature_url: Optional[HttpUrl] = None
+    photo_url: Optional[str] = Field(default=None, max_length=1500000)
+    signature_url: Optional[str] = Field(default=None, max_length=1500000)
     theme: str = Field(default="midnight", max_length=40)
     background: str = Field(default="", max_length=500)
 
@@ -85,12 +85,16 @@ def activate(p: Activate, m=__import__('fastapi').Depends(current_member)):
 @app.post("/v1/notemetq/cards")
 def create_card(p: Card, request: Request, m=__import__('fastapi').Depends(current_member)):
     if m["plan"] != "premium": raise HTTPException(403,"Premium membership required")
+    for image_value in (p.photo_url, p.signature_url):
+        if image_value and not (image_value.startswith("https://") or image_value.startswith("http://") or image_value.startswith("data:image/png;base64,") or image_value.startswith("data:image/jpeg;base64,") or image_value.startswith("data:image/webp;base64,")):
+            raise HTTPException(422, "Images must be HTTPS URLs or PNG/JPEG/WebP image uploads.")
+
     cid = "NTQ-CARD-"+secrets.token_hex(8).upper()
     with db() as c:
         c.execute("""INSERT INTO authority_cards(id,member_id,display_name,age,work,photo_url,signature_url,theme,background,created_at)
           VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-          (cid,m["id"],p.display_name,p.age,p.work,str(p.photo_url) if p.photo_url else None,
-           str(p.signature_url) if p.signature_url else None,p.theme,p.background,int(time.time())))
+          (cid,m["id"],p.display_name,p.age,p.work,p.photo_url if p.photo_url else None,
+           p.signature_url if p.signature_url else None,p.theme,p.background,int(time.time())))
     url = str(request.base_url).rstrip("/")+"/v1/notemetq/identity/"+cid
     return {"card_id":cid,"identity_url":url,"qr_payload":url,"next":"zip"}
 
