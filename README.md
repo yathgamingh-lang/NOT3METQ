@@ -18,7 +18,7 @@ This repository contains the existing NOTEMETQ membership service and web flow, 
 - `membership-api/` — FastAPI membership/licensing service. Render deploys this directory as a Docker web service.
 - `web/` — standalone membership and Authority Card web flow. Render deploys this directory as a static site.
 - `desktop-integration/` — reusable React membership component and integration notes for the Tauri desktop client.
-- `desktop-app/csharp-assistant/` — rebranded C#/.NET desktop AI assistant source and self-contained Windows installer build.
+- `desktop-app/csharp-assistant/` — drop folder for the rebranded C#/.NET desktop AI assistant source ZIP; the Windows workflow extracts and builds it.
 
 ## Membership flow
 
@@ -41,4 +41,4 @@ See [desktop-integration/README.md](desktop-integration/README.md). The componen
 
 ## Build status
 
-The membership API and web flow are deployed. The NOT3METQ C# assistant source is now stored under `desktop-app/csharp-assistant/`. The separate **NOT3METQ C# Assistant Installer** workflow builds `NOT3METQ-Setup-0.9.0.exe` and uploads it as a GitHub Actions artifact. The Tauri/Python desktop source is still a separate track; its existing `Windows desktop build` workflow continues to require `desktop-app/frontend/`. See [docs/desktop-build.md](docs/desktop-build.md).
+The membership API and web flow are deployed. The separate **NOT3METQ C# Assistant Installer** workflow is ready. Upload the supplied `NOT3METQ-source.zip` to `desktop-app/csharp-assistant/NOT3METQ-source.zip` and push to `main`; the workflow extracts it, builds `NOT3METQ-Setup-0.9.0.exe`, and uploads it as a GitHub Actions artifact. The Tauri/Python desktop source remains a separate track. See [docs/desktop-build.md](docs/desktop-build.md).
