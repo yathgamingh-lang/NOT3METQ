@@ -8,6 +8,7 @@ This repository currently contains the NOTEMETQ membership service, membership w
 ## Live services
 
 - Membership web flow: https://notemetq-membership.onrender.com
+- Official portal membership page: https://notemetq-portal.onrender.com/membership.html
 - Membership API: https://notemetq-membership-api.onrender.com
 - API readiness: https://notemetq-membership-api.onrender.com/health/ready
 - Neon project: https://console.neon.tech/app/projects/wandering-pine-44908124/branches/br-cold-union-bruv1qk1
