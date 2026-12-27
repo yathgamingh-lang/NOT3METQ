@@ -68,10 +68,21 @@ jobs:
           $content = $content.Replace("itachi ruk jao", "not3metq ruk jao")
           Set-Content -LiteralPath $testFile -Value $content -Encoding utf8
 
+      - name: Capture media test diagnostics
+        shell: pwsh
+        run: |
+          $test = "desktop-app/csharp-assistant/source/tests/Itachi.Tests/MediaTests.cs"
+          Write-Host "===== MediaTests.cs ====="
+          Get-Content -LiteralPath $test
+          Write-Host "===== FFmpeg version ====="
+          ffmpeg -version
+          Write-Host "===== FFprobe version ====="
+          ffprobe -version
+
       - name: Run automated tests
         working-directory: desktop-app/csharp-assistant/source
         shell: bash
-        run: dotnet test tests/Itachi.Tests -c Release --nologo -v minimal
+        run: dotnet test tests/Itachi.Tests -c Release --nologo -v normal
 
       - name: Check vulnerable NuGet dependencies
         working-directory: desktop-app/csharp-assistant/source
