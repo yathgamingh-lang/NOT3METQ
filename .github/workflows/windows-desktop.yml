@@ -33,7 +33,7 @@ jobs:
           cache-dependency-path: desktop-app/frontend/package-lock.json
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@1.89.0
+        uses: dtolnay/rust-toolchain@1.90.0
         with:
           targets: x86_64-pc-windows-msvc
 
