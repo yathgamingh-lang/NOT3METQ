@@ -26,8 +26,9 @@ Expected paths after publishing:
 
 ## Build
 
-After the source commit is pushed, open **Actions → Windows desktop build**
-and choose **Run workflow**. The job installs Node.js 22.22, npm 11.19, and the
+Pushing the desktop source to `main` automatically triggers the Windows build.
+Check **Actions → Windows desktop build** for its progress. If no run appears,
+choose **Run workflow** manually. The job installs Node.js 22.22, npm 11.19, and the
 stable Rust toolchain, runs frontend tests/build, and packages the NSIS
 installer.
 
