@@ -3,7 +3,7 @@
 **Developer:** Yatharth Shrivastava  
 **Organization:** NOTQSHO
 
-This repository currently contains the NOTEMETQ membership service, membership web flow, and a reusable React desktop integration component.
+This repository contains the existing NOTEMETQ membership service and web flow, a reusable React desktop integration component, and a separate NOT3METQ C# Windows AI-assistant source with its own installer workflow.
 
 ## Live services
 
@@ -18,6 +18,7 @@ This repository currently contains the NOTEMETQ membership service, membership w
 - `membership-api/` — FastAPI membership/licensing service. Render deploys this directory as a Docker web service.
 - `web/` — standalone membership and Authority Card web flow. Render deploys this directory as a static site.
 - `desktop-integration/` — reusable React membership component and integration notes for the Tauri desktop client.
+- `desktop-app/csharp-assistant/` — rebranded C#/.NET desktop AI assistant source and self-contained Windows installer build.
 
 ## Membership flow
 
@@ -40,4 +41,4 @@ See [desktop-integration/README.md](desktop-integration/README.md). The componen
 
 ## Build status
 
-The membership API and web flow are deployed. The updated desktop source archive is available separately, but the full Tauri/Python desktop source tree is not yet committed to this repository. A Windows installer therefore cannot be built from GitHub yet. The Windows Actions workflow and build instructions are ready; see [docs/desktop-build.md](docs/desktop-build.md). Once the full desktop source is added under `frontend/`, the workflow can produce a downloadable NSIS installer artifact. It does not publish a GitHub Release.
+The membership API and web flow are deployed. The NOT3METQ C# assistant source is now stored under `desktop-app/csharp-assistant/`. The separate **NOT3METQ C# Assistant Installer** workflow builds `NOT3METQ-Setup-0.9.0.exe` and uploads it as a GitHub Actions artifact. The Tauri/Python desktop source is still a separate track; its existing `Windows desktop build` workflow continues to require `desktop-app/frontend/`. See [docs/desktop-build.md](docs/desktop-build.md).
