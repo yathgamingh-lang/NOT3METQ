@@ -1,7 +1,8 @@
-import os, time, secrets, hashlib, hmac
-from typing import Optional
+import os, time, secrets, hashlib, hmac, html, re
+from typing import Literal, Optional
 from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, HttpUrl
 import psycopg
 from psycopg.rows import dict_row
@@ -39,7 +40,7 @@ class Card(BaseModel):
     work: str = Field(default="", max_length=120)
     photo_url: Optional[str] = Field(default=None, max_length=1500000)
     signature_url: Optional[str] = Field(default=None, max_length=1500000)
-    theme: str = Field(default="midnight", max_length=40)
+    theme: Literal["midnight", "royal", "emerald", "crimson"] = "midnight"
     background: str = Field(default="", max_length=500)
 
 def digest(s): return hashlib.sha256(s.encode()).hexdigest()
@@ -86,7 +87,10 @@ def activate(p: Activate, m=__import__('fastapi').Depends(current_member)):
 def create_card(p: Card, request: Request, m=__import__('fastapi').Depends(current_member)):
     if m["plan"] != "premium": raise HTTPException(403,"Premium membership required")
     for image_value in (p.photo_url, p.signature_url):
-        if image_value and not (image_value.startswith("https://") or image_value.startswith("http://") or image_value.startswith("data:image/png;base64,") or image_value.startswith("data:image/jpeg;base64,") or image_value.startswith("data:image/webp;base64,")):
+        if image_value and not (
+            image_value.startswith("https://")
+            or re.fullmatch(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}", image_value)
+        ):
             raise HTTPException(422, "Images must be HTTPS URLs or PNG/JPEG/WebP image uploads.")
 
     cid = "NTQ-CARD-"+secrets.token_hex(8).upper()
@@ -95,8 +99,10 @@ def create_card(p: Card, request: Request, m=__import__('fastapi').Depends(curre
           VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
           (cid,m["id"],p.display_name,p.age,p.work,p.photo_url if p.photo_url else None,
            p.signature_url if p.signature_url else None,p.theme,p.background,int(time.time())))
-    url = str(request.base_url).rstrip("/")+"/v1/notemetq/identity/"+cid
-    return {"card_id":cid,"identity_url":url,"qr_payload":url,"next":"zip"}
+    base = str(request.base_url).rstrip("/")
+    api_url = base+"/v1/notemetq/identity/"+cid
+    view_url = api_url+"/view"
+    return {"card_id":cid,"identity_url":view_url,"identity_api_url":api_url,"qr_payload":view_url,"next":"zip"}
 
 @app.get("/v1/notemetq/identity/{card_id}")
 def identity(card_id: str):
@@ -105,6 +111,42 @@ def identity(card_id: str):
           FROM authority_cards WHERE id=%s""",(card_id,)).fetchone()
     if not row: raise HTTPException(404,"Identity not found")
     return dict(row)
+
+@app.get("/v1/notemetq/identity/{card_id}/view", response_class=HTMLResponse)
+def identity_view(card_id: str):
+    with db() as c:
+        row=c.execute("""SELECT id,display_name,age,work,photo_url,signature_url,theme,background,created_at
+          FROM authority_cards WHERE id=%s""",(card_id,)).fetchone()
+    if not row: raise HTTPException(404,"Identity not found")
+    palettes = {
+        "midnight": ("#111a31", "#25204a", "#f5f6fb"),
+        "royal": ("#20133c", "#49306f", "#fffaff"),
+        "emerald": ("#082c29", "#145d4d", "#f0fff9"),
+        "crimson": ("#35151d", "#762c42", "#fff5f6"),
+    }
+    start, end, foreground = palettes.get(row["theme"], palettes["midnight"])
+    name = html.escape(str(row["display_name"]))
+    work = html.escape(str(row["work"] or "Developer"))
+    card_id_safe = html.escape(str(row["id"]))
+    photo = html.escape(str(row["photo_url"] or ""), quote=True)
+    signature = html.escape(str(row["signature_url"] or ""), quote=True)
+    photo_html = f'<img class="photo" src="{photo}" alt="Profile photo">' if photo else ""
+    signature_html = f'<img class="signature" src="{signature}" alt="Signature">' if signature else ""
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{name} — NOTEMETQ Developer Authority</title>
+<style>
+*{{box-sizing:border-box}}body{{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#080b12;color:{foreground};font-family:Inter,Segoe UI,Arial,sans-serif}}
+.card{{width:min(760px,100%);padding:clamp(24px,5vw,48px);border:1px solid #ffffff30;border-radius:28px;background:linear-gradient(135deg,{start},{end});box-shadow:0 24px 80px #0008}}
+.brand{{font-size:12px;letter-spacing:.24em;font-weight:800;opacity:.75}}h1{{font-size:clamp(30px,6vw,52px);margin:18px 0 8px}}.role{{opacity:.8;font-size:18px}}
+.photo{{width:112px;height:112px;object-fit:cover;border-radius:18px;margin-top:24px;border:1px solid #ffffff55}}
+.signature{{display:block;max-width:220px;max-height:72px;object-fit:contain;margin-top:18px}}
+.id{{display:block;margin-top:30px;font:12px ui-monospace,monospace;opacity:.65}}
+.verified{{margin-top:22px;padding:10px 14px;border:1px solid #ffffff40;border-radius:999px;display:inline-block;font-size:12px;letter-spacing:.08em}}
+</style></head><body><main class="card"><div class="brand">NOTQSHO / NOTEMETQ</div>
+<h1>{name}</h1><div class="role">{work} · Age {int(row["age"])}</div>{photo_html}{signature_html}
+<div class="verified">DEVELOPER AUTHORITY IDENTITY</div><small class="id">{card_id_safe}</small>
+</main></body></html>"""
 
 @app.get("/v1/notemetq/cards")
 def cards(m=__import__('fastapi').Depends(current_member)):
