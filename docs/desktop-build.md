@@ -58,16 +58,17 @@ The NSIS installer is produced under
 
 ## NOT3METQ C# desktop AI assistant
 
-The supplied C# desktop source is kept separately at
-`desktop-app/csharp-assistant/` so it does not overwrite the existing
-membership API, web flow, or Tauri integration.
+The supplied C# desktop source is kept separate from the existing membership
+API, web flow, and Tauri integration. Upload the source ZIP as
+`desktop-app/csharp-assistant/NOT3METQ-source.zip`.
 
 The workflow is
-`.github/workflows/windows-csharp-assistant.yml`. It builds the .NET 10
-projects, downloads the small voice assets, runs
+`.github/workflows/windows-csharp-assistant.yml`. It extracts that ZIP,
+builds the .NET 10 projects, downloads the small voice assets, runs
 `scripts/package.ps1`, and uploads
 `NOT3METQ-Setup-0.9.0.exe` as the
-`NOT3METQ-CSharp-Assistant-Installer` artifact.
+`NOT3METQ-CSharp-Assistant-Installer` artifact. It runs automatically after
+the ZIP is pushed to `main`, or can be started manually from Actions.
 
 The C# installer connects to the already deployed API at
 `https://notemetq-membership-api.onrender.com` using the existing
