@@ -1,0 +1,51 @@
+name: NOT3METQ C# Assistant Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "desktop-app/csharp-assistant/**"
+      - ".github/workflows/windows-csharp-assistant.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build desktop projects
+        working-directory: desktop-app/csharp-assistant
+        shell: bash
+        run: |
+          for p in src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do
+            dotnet build "$p" -c Release --nologo -v q || exit 1
+          done
+
+      - name: Download small voice models
+        working-directory: desktop-app/csharp-assistant
+        shell: bash
+        run: bash scripts/get-models.sh small
+
+      - name: Package self-contained installer
+        working-directory: desktop-app/csharp-assistant
+        shell: pwsh
+        run: ./scripts/package.ps1
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOT3METQ-CSharp-Assistant-Installer
+          path: desktop-app/csharp-assistant/dist/release/NOT3METQ-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30
