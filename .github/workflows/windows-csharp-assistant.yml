@@ -74,6 +74,10 @@ jobs:
           $test = "desktop-app/csharp-assistant/source/tests/Itachi.Tests/MediaTests.cs"
           Write-Host "===== MediaTests.cs ====="
           Get-Content -LiteralPath $test
+          Write-Host "===== Media implementation locations ====="
+          Get-ChildItem "desktop-app/csharp-assistant/source/src" -Recurse -Filter *.cs |
+            Select-String -Pattern "couldn't write the edited copy|CutSilence|ffmpeg" -Context 5,12 |
+            ForEach-Object { $_.ToString(); $_.Context.PreContext; $_.Context.PostContext }
           Write-Host "===== FFmpeg version ====="
           ffmpeg -version
           Write-Host "===== FFprobe version ====="
