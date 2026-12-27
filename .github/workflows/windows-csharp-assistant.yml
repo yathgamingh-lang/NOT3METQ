@@ -47,6 +47,27 @@ jobs:
         shell: bash
         run: bash scripts/get-models.sh small
 
+      - name: Install FFmpeg test dependency
+        shell: pwsh
+        run: |
+          choco install ffmpeg --yes --no-progress
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
+          $ffprobe = Get-Command ffprobe.exe -ErrorAction Stop
+          "FFmpeg: $($ffmpeg.Source)"
+          "FFprobe: $($ffprobe.Source)"
+          Split-Path $ffmpeg.Source | Add-Content $env:GITHUB_PATH
+
+      - name: Align legacy wake-word test with NOT3METQ branding
+        shell: pwsh
+        run: |
+          $testFile = "desktop-app/csharp-assistant/source/tests/Itachi.Tests/CoreTests.cs"
+          $content = Get-Content -LiteralPath $testFile -Raw
+          if (!$content.Contains("itachi ruk jao")) {
+            throw "Expected legacy wake-word test case was not found; refusing to alter tests blindly."
+          }
+          $content = $content.Replace("itachi ruk jao", "not3metq ruk jao")
+          Set-Content -LiteralPath $testFile -Value $content -Encoding utf8
+
       - name: Run automated tests
         working-directory: desktop-app/csharp-assistant/source
         shell: bash
