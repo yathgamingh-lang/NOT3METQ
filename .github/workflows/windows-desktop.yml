@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "frontend/**"
+      - "desktop-app/frontend/**"
       - ".github/workflows/windows-desktop.yml"
 
 permissions:
@@ -13,10 +13,9 @@ permissions:
 
 jobs:
   build-windows:
-    # The complete desktop app source must be present in frontend/.
-    if: ${{ hashFiles('frontend/package.json', 'frontend/src-tauri/Cargo.toml') != '' }}
+    if: ${{ hashFiles('desktop-app/frontend/package.json', 'desktop-app/frontend/src-tauri/Cargo.toml') != '' }}
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -26,45 +25,45 @@ jobs:
         with:
           node-version: "22.22.0"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: desktop-app/frontend/package-lock.json
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Install WebView2
+      - name: Install Visual Studio build tools
         uses: microsoft/setup-msbuild@v2
 
       - name: Install frontend dependencies
-        working-directory: frontend
+        working-directory: desktop-app/frontend
         run: |
           npm install --global npm@11.19.0
           npm ci
 
-      - name: Build and test frontend
-        working-directory: frontend
+      - name: Test and build frontend
+        working-directory: desktop-app/frontend
         run: |
           npm test -- --passWithNoTests
           npm run build
 
-      - name: Build NOTEMETQ Windows installer
-        working-directory: frontend
+      - name: Build NOTEMETQ installer
+        working-directory: desktop-app/frontend
         run: npx tauri build --bundles nsis
 
-      - name: Upload installer
+      - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: NOTEMETQ-Windows-Installer
-          path: frontend/src-tauri/target/release/bundle/nsis/*.exe
+          path: desktop-app/frontend/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 14
 
   source-not-ready:
-    if: ${{ hashFiles('frontend/package.json', 'frontend/src-tauri/Cargo.toml') == '' }}
+    if: ${{ hashFiles('desktop-app/frontend/package.json', 'desktop-app/frontend/src-tauri/Cargo.toml') == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Explain missing desktop source
         run: |
-          echo "::error::The NOTEMETQ desktop source tree is not committed yet. Add the updated frontend/ and frontend/src-tauri/ folders from the supplied source ZIP, then rerun this workflow."
+          echo "::error::Desktop source is not present. Extract NOTEMETQ-final-source.zip and run scripts/publish-to-not3metq.ps1."
           exit 1
