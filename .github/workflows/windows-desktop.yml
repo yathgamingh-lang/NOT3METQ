@@ -13,12 +13,17 @@ permissions:
 
 jobs:
   build-windows:
-    if: ${{ hashFiles('desktop-app/frontend/package.json', 'desktop-app/frontend/src-tauri/Cargo.toml') != '' }}
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Verify desktop source
+        shell: pwsh
+        run: |
+          if (!(Test-Path "desktop-app/frontend/package.json")) { throw "desktop-app/frontend/package.json is missing." }
+          if (!(Test-Path "desktop-app/frontend/src-tauri/Cargo.toml")) { throw "desktop-app/frontend/src-tauri/Cargo.toml is missing." }
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -65,12 +70,3 @@ jobs:
           path: desktop-app/NOTEMETQ.exe
           if-no-files-found: error
           retention-days: 14
-
-  source-not-ready:
-    if: ${{ hashFiles('desktop-app/frontend/package.json', 'desktop-app/frontend/src-tauri/Cargo.toml') == '' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Explain missing desktop source
-        run: |
-          echo "::error::Desktop source is not present. Extract NOTEMETQ-final-source.zip and run scripts/publish-to-not3metq.ps1."
-          exit 1
