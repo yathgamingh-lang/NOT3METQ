@@ -5,8 +5,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     OPENJARVIS_HOME=/data
 WORKDIR /app
 
+# Hatch wheel metadata force-includes these source-tree assets. Copy them
+# into the Docker build context before pip builds the local project.
 COPY pyproject.toml README.md ./
 COPY src ./src
+COPY scripts ./scripts
+COPY deploy/windows ./deploy/windows
+COPY configs/ultron/examples ./configs/ultron/examples
+
 RUN pip install --no-cache-dir '.[server]'
 
 EXPOSE 10000
