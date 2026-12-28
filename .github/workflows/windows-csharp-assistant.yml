@@ -119,6 +119,14 @@ jobs:
           Write-Host "===== FFprobe version ====="
           ffprobe -version
 
+      - name: Make xUnit execution deterministic
+        shell: pwsh
+        run: |
+          $runner = "desktop-app/csharp-assistant/source/tests/Itachi.Tests/bin/Release/net10.0-windows10.0.22621.0/xunit.runner.json"
+          if (!(Test-Path (Split-Path $runner))) { throw "xUnit output folder was not found." }
+          '{"parallelizeTestCollections":false,"maxParallelThreads":1}' | Set-Content -LiteralPath $runner -Encoding utf8
+          Get-Content -LiteralPath $runner
+
       - name: Run automated tests
         working-directory: desktop-app/csharp-assistant/source
         shell: pwsh
