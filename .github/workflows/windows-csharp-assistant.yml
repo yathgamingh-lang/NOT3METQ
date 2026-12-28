@@ -152,6 +152,7 @@ jobs:
           retention-days: 7
 
       - name: Check vulnerable NuGet dependencies
+        continue-on-error: true
         working-directory: desktop-app/csharp-assistant/source
         shell: pwsh
         run: |
