@@ -43,6 +43,16 @@ jobs:
           Get-ChildItem -LiteralPath $root -Recurse -File -Include *.cs,*.config,*.json,*.xml |
             Select-String -Pattern "ServicePointManager|SecurityProtocol|SslProtocols|HttpClientHandler|HttpClient\(|WebRequest|HttpWebRequest|https://|membership/select|membership/activate|notemetq-membership-api" -Context 2,3 |
             ForEach-Object { "{0}:{1}: {2}" -f $_.Path,$_.LineNumber,$_.Line.Trim() }
+          Write-Host "===== SETUP MEMBERSHIP IMPLEMENTATION ====="
+          $setup = Join-Path $root "src/Itachi.Setup/Setup.cs"
+          if (Test-Path $setup) {
+            $src = Get-Content -LiteralPath $setup
+            $start = [Math]::Max(0, 150)
+            $count = [Math]::Min(110, $src.Length - $start)
+            for ($i = $start; $i -lt ($start + $count); $i++) { "{0}: {1}" -f ($i + 1), $src[$i] }
+          } else { Write-Warning "Setup.cs was not found at expected path." }
+          Write-Host "===== SETUP PROJECT TARGET FRAMEWORK ====="
+          Get-ChildItem -LiteralPath "$root/src/Itachi.Setup" -Filter *.csproj | ForEach-Object { Get-Content $_.FullName }
 
       - name: Build desktop projects
         working-directory: desktop-app/csharp-assistant/source
@@ -166,7 +176,16 @@ jobs:
         working-directory: desktop-app/csharp-assistant/source
         shell: pwsh
         run: |
-          dotnet list package --vulnerable --include-transitive
+          $solution = Get-ChildItem -LiteralPath . -Recurse -File -Include *.sln,*.slnx | Select-Object -First 1
+          if (!$solution) {
+            Write-Warning "No solution file found; checking each project separately."
+            Get-ChildItem -LiteralPath . -Recurse -File -Filter *.csproj | ForEach-Object {
+              Write-Host "Auditing $($_.FullName)"
+              dotnet list "$($_.FullName)" package --vulnerable --include-transitive
+            }
+          } else {
+            dotnet list "$($solution.FullName)" package --vulnerable --include-transitive
+          }
 
       - name: Package self-contained installer
         working-directory: desktop-app/csharp-assistant/source
@@ -178,7 +197,12 @@ jobs:
         run: |
           $installer = Get-ChildItem "desktop-app/csharp-assistant/source/dist/release/NOT3METQ-Setup-*.exe" | Select-Object -First 1
           if (!$installer) { throw "Installer EXE was not produced." }
-          Update-MpSignature
+          try {
+            Update-MpSignature -ErrorAction Stop
+            Write-Host "Microsoft Defender signatures updated."
+          } catch {
+            Write-Warning "Defender signature update failed on this hosted runner; scanning with the signatures already installed. $($_.Exception.Message)"
+          }
           $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
           if (!(Test-Path $mp)) { $mp = "$env:ProgramFiles\Microsoft Defender\MpCmdRun.exe" }
           if (!(Test-Path $mp)) { throw "Microsoft Defender scanner was not found on this runner." }
