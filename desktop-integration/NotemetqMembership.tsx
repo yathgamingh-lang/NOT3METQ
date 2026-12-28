@@ -18,12 +18,12 @@ export default function NotemetqMembership({getMemberToken,saveMemberToken,onCon
   const [cardAge,setCardAge]=useState(""); const [identity,setIdentity]=useState("");
   const [cardId,setCardId]=useState(""); const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
   const headers=useMemo(()=>({"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})}),[token]);
-  async function request(path:string,body?:unknown){const res=await fetch(API+path,{method:body?"POST":"GET",headers,body:body?JSON.stringify(body):undefined});const data=await res.json();if(!res.ok)throw new Error(data.detail||"Membership request failed");return data}
+  async function request(path:string,body?:unknown,authToken=token){const res=await fetch(API+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",...(authToken?{Authorization:"Bearer "+authToken}:{})},body:body?JSON.stringify(body):undefined});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.detail||"Membership request failed ("+res.status+")");return data}
   async function run(fn:()=>Promise<void>){setBusy(true);setError("");try{await fn()}catch(e){setError(e instanceof Error?e.message:"Unexpected error")}finally{setBusy(false)}}
   async function fileData(file?:File){if(!file)return "";if(file.size>1024*1024)throw new Error("Each card image must be 1 MB or smaller.");if(!["image/png","image/jpeg","image/webp"].includes(file.type))throw new Error("Use PNG, JPEG or WebP images.");return await new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error("Could not read image"));r.readAsDataURL(file)})}
-  async function restore(){const saved=await getMemberToken();if(saved){setToken(saved);const m=await request("/v1/notemetq/membership");setMember(m);setCardName(m.name);setCardAge(String(m.age))}}
+  async function restore(){const saved=await getMemberToken();if(saved){setToken(saved);const m=await request("/v1/notemetq/membership",undefined,saved);setMember(m);setCardName(m.name);setCardAge(String(m.age));if(m.plan==="free")onContinueToZip()}}
   async function register(){await run(async()=>{const d=await request("/v1/notemetq/register",{name,age:Number(age)});await saveMemberToken(d.access_token);setToken(d.access_token);setMember(d);setCardName(d.name);setCardAge(String(d.age))})}
-  async function chooseFree(){await run(async()=>{await request("/v1/notemetq/membership/select",{});onContinueToZip()})}
+  async function chooseFree(){await run(async()=>{await request("/v1/notemetq/membership/select",{plan:"free"});onContinueToZip()})}
   async function activate(){await run(async()=>{await request("/v1/notemetq/membership/activate",{activation_code:activation});setMember(m=>m?{...m,plan:"premium"}:m)})}
   async function createCard(){await run(async()=>{const d=await request("/v1/notemetq/cards",{display_name:cardName,age:Number(cardAge),work,theme,photo_url:photo||null,signature_url:signature||null,background:""});setIdentity(d.identity_url);setCardId(d.card_id)})}
   return <section className="ntq-membership">
