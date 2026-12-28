@@ -38,6 +38,7 @@ jobs:
       - name: Diagnose membership TLS client configuration
         shell: pwsh
         run: |
+          Start-Transcript -Path membership-tls-diagnostic.txt -Force
           $root = "desktop-app/csharp-assistant/source"
           Write-Host "===== TLS / HTTP CLIENT REFERENCES ====="
           Get-ChildItem -LiteralPath $root -Recurse -File -Include *.cs,*.config,*.json,*.xml |
@@ -53,6 +54,25 @@ jobs:
           } else { Write-Warning "Setup.cs was not found at expected path." }
           Write-Host "===== SETUP PROJECT TARGET FRAMEWORK ====="
           Get-ChildItem -LiteralPath "$root/src/Itachi.Setup" -Filter *.csproj | ForEach-Object { Get-Content $_.FullName }
+          Write-Host "===== RENDER HTTPS CONNECTIVITY TEST ====="
+          try {
+            $response = Invoke-WebRequest -Uri "https://notemetq-membership-api.onrender.com/health/ready" -UseBasicParsing -TimeoutSec 30
+            Write-Host "HTTP status: $($response.StatusCode)"
+            Write-Host "Response: $($response.Content)"
+          } catch {
+            Write-Host "HTTPS probe failed: $($_.Exception.ToString())"
+            if ($_.Exception.InnerException) { Write-Host "Inner: $($_.Exception.InnerException.ToString())" }
+          }
+          Stop-Transcript
+
+      - name: Upload membership TLS diagnostics
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NOT3METQ-membership-TLS-diagnostics
+          path: membership-tls-diagnostic.txt
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Build desktop projects
         working-directory: desktop-app/csharp-assistant/source
