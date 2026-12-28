@@ -68,6 +68,17 @@ jobs:
           $content = $content.Replace("itachi ruk jao", "not3metq ruk jao")
           Set-Content -LiteralPath $testFile -Value $content -Encoding utf8
 
+      - name: Expose FFmpeg failure details for diagnosis
+        shell: pwsh
+        run: |
+          $media = "desktop-app/csharp-assistant/source/src/Itachi.Service/Media.cs"
+          $content = Get-Content -LiteralPath $media -Raw
+          $old = 'return new(false, "FFmpeg couldn''t write the edited copy.");'
+          $new = 'return new(false, $"FFmpeg couldn''t write the edited copy. GPU: {gpu.Err} CPU: {cpu.Err}");'
+          if (!$content.Contains($old)) { throw "Expected FFmpeg failure handler was not found." }
+          $content = $content.Replace($old, $new)
+          Set-Content -LiteralPath $media -Value $content -Encoding utf8
+
       - name: Capture media test diagnostics
         shell: pwsh
         run: |
