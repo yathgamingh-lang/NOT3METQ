@@ -1,14 +1,17 @@
 # Standalone NOTEMETQ membership API. Neon provides persistent PostgreSQL storage.
+# This Blueprint lives in desktop-app/, so rootDir keeps Docker paths relative
+# to the application project rather than the repository root.
 services:
   - type: web
     name: notemetq-membership-api
     runtime: docker
     plan: free
     region: singapore
+    rootDir: ./desktop-app
     dockerfilePath: ./deploy/docker/Dockerfile.notemetq
     dockerContext: .
     healthCheckPath: /health/ready
-    autoDeploy: false
+    autoDeploy: true
     envVars:
       - key: NOTEMETQ_DATABASE_URL
         sync: false
