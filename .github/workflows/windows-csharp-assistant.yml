@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "desktop-app/csharp-assistant/NOT3METQ-source.zip"
+      - "desktop-integration/**"
       - ".github/workflows/windows-csharp-assistant.yml"
 
 permissions:
@@ -33,6 +34,15 @@ jobs:
           if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
           Expand-Archive -LiteralPath $archive -DestinationPath $dest -Force
           if (!(Test-Path "$dest/Directory.Build.props")) { throw "The ZIP does not contain the expected C# source root." }
+
+      - name: Diagnose membership TLS client configuration
+        shell: pwsh
+        run: |
+          $root = "desktop-app/csharp-assistant/source"
+          Write-Host "===== TLS / HTTP CLIENT REFERENCES ====="
+          Get-ChildItem -LiteralPath $root -Recurse -File -Include *.cs,*.config,*.json,*.xml |
+            Select-String -Pattern "ServicePointManager|SecurityProtocol|SslProtocols|HttpClientHandler|HttpClient\(|WebRequest|HttpWebRequest|https://|membership/select|membership/activate|notemetq-membership-api" -Context 2,3 |
+            ForEach-Object { "{0}:{1}: {2}" -f $_.Path,$_.LineNumber,$_.Line.Trim() }
 
       - name: Build desktop projects
         working-directory: desktop-app/csharp-assistant/source
