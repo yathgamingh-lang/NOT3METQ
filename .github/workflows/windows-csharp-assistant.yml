@@ -77,6 +77,17 @@ jobs:
           $new = 'return new(false, $"FFmpeg couldn''t write the edited copy. GPU: {gpu.Err} CPU: {cpu.Err}");'
           if (!$content.Contains($old)) { throw "Expected FFmpeg failure handler was not found." }
           $content = $content.Replace($old, $new)
+          $oldPicture = 'var picture = string.Join("+", cut.Select(x => $"between(n,{x.A},{x.B - 1})")); var n2 = cut.Count;'
+          $newPicture = 'var n2 = cut.Count;'
+          if (!$content.Contains($oldPicture)) { throw "Expected large select expression was not found." }
+          $content = $content.Replace($oldPicture, $newPicture)
+          $oldScript = 'var script = Path.GetTempFileName(); await File.WriteAllTextAsync(script, $"[0:v]fps={rate[0]}/{rate[1]}:start_time=0,select=''{picture}'',setpts=N/({rate[0]}/{rate[1]})/TB[v];{sound}", c);'
+          $newScript = @'
+          var video = $"[0:v]fps={rate[0]}/{rate[1]}:start_time=0,split={n2}{string.Concat(cut.Select((_, i) => $"[v{i}]"))};" + string.Concat(cut.Select((x, i) => $"[v{i}]trim=start_frame={x.A}:end_frame={x.B},setpts=PTS-STARTPTS[vpart{i}];")) + string.Concat(cut.Select((_, i) => $"[vpart{i}]")) + $"concat=n={n2}:v=1:a=0[v]";
+          var script = Path.GetTempFileName(); await File.WriteAllTextAsync(script, $"{video};{sound}", c);
+          '@
+          if (!$content.Contains($oldScript)) { throw "Expected FFmpeg filter script line was not found." }
+          $content = $content.Replace($oldScript, $newScript.Trim())
           Set-Content -LiteralPath $media -Value $content -Encoding utf8
 
       - name: Capture media test diagnostics
