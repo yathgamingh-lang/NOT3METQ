@@ -1,12 +1,13 @@
 {
-  "name": "react-example",
+  "name": "not3metq-official-portal",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
-    "start": "tsx server.ts",
+    "start": "npm run db:push && tsx server.ts",
+    "db:push": "drizzle-kit push --config=src/db/drizzle.config.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
