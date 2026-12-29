@@ -63,7 +63,7 @@ jobs:
           if (Test-Path $setup) {
             $src = Get-Content -LiteralPath $setup
             $start = [Math]::Max(0, 150)
-            $count = [Math]::Min(110, $src.Length - $start)
+            $count = [Math]::Min(320, $src.Length - $start)
             for ($i = $start; $i -lt ($start + $count); $i++) { "{0}: {1}" -f ($i + 1), $src[$i] }
           } else { Write-Warning "Setup.cs was not found at expected path." }
           Write-Host "===== SETUP PROJECT TARGET FRAMEWORK ====="
