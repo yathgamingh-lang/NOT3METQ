@@ -149,6 +149,15 @@ class CardRequest(BaseModel):
     theme: Literal["midnight", "royal", "emerald", "crimson"] = "midnight"
     background: str = Field(default="", max_length=500)
 
+    @field_validator("theme", mode="before")
+    @classmethod
+    def normalize_legacy_theme(cls, value: Any) -> Any:
+        # Older NOT3METQ desktop builds sent the product name as the theme.
+        # Map that legacy value to the supported default palette.
+        if isinstance(value, str) and value.strip().casefold() == "not3metq":
+            return "midnight"
+        return value
+
     @field_validator("photo_url", "signature_url")
     @classmethod
     def validate_image_reference(cls, value: str | None) -> str | None:
