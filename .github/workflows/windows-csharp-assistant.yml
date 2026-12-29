@@ -240,8 +240,8 @@ jobs:
           $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
           if (!(Test-Path $mp)) { $mp = "$env:ProgramFiles\Microsoft Defender\MpCmdRun.exe" }
           if (!(Test-Path $mp)) { throw "Microsoft Defender scanner was not found on this runner." }
-          & $mp -Scan -ScanType 3 -File $installer.FullName
-          $scanExit = $LASTEXITCODE
+          $scan = Start-Process -FilePath $mp -ArgumentList @("-Scan","-ScanType","3","-File",$installer.FullName) -Wait -PassThru -NoNewWindow
+          $scanExit = $scan.ExitCode
           if ($scanExit -eq 2) {
             Write-Warning "Microsoft Defender engine is unavailable on this hosted runner (0x800106ba). Scan could not be completed; this is NOT a clean scan result."
           } elseif ($scanExit -ne 0) {
