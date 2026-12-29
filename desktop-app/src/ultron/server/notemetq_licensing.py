@@ -146,17 +146,23 @@ class CardRequest(BaseModel):
     work: str = Field(default="", max_length=120)
     photo_url: str | None = Field(default=None, max_length=1_500_000)
     signature_url: str | None = Field(default=None, max_length=1_500_000)
-    theme: Literal["midnight", "royal", "emerald", "crimson"] = "midnight"
+    theme: str = Field(default="midnight", min_length=1, max_length=16)
     background: str = Field(default="", max_length=500)
 
     @field_validator("theme", mode="before")
     @classmethod
-    def normalize_legacy_theme(cls, value: Any) -> Any:
-        # Older NOT3METQ desktop builds sent the product name as the theme.
-        # Map that legacy value to the supported default palette.
-        if isinstance(value, str) and value.strip().casefold() == "not3metq":
+    def normalize_card_theme(cls, value: Any) -> Any:
+        # Accept named palettes, custom HEX colors, and legacy product-name values.
+        if not isinstance(value, str):
             return "midnight"
-        return value
+        candidate = value.strip().casefold()
+        if candidate in {"midnight", "royal", "emerald", "crimson"}:
+            return candidate
+        if re.fullmatch(r"#[0-9a-f]{6}", candidate):
+            return candidate
+        if candidate == "not3metq":
+            return "midnight"
+        raise ValueError("Theme must be a supported palette or a six-digit HEX color")
 
     @field_validator("photo_url", "signature_url")
     @classmethod
