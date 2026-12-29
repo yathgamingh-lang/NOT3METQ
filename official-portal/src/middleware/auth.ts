@@ -1,0 +1,70 @@
+import type { Request, Response, NextFunction } from 'express';
+import type { DecodedIdToken } from 'firebase-admin/auth';
+import { adminAuth } from '../lib/firebase-admin.ts';
+import { isAllowlistedAdmin } from '../lib/admin-auth.ts';
+import { getOrCreateUser } from '../db/queries.ts';
+import type { DbUser } from '../db/queries.ts';
+
+export interface AuthRequest extends Request {
+  decodedUser?: DecodedIdToken;
+  dbUser?: DbUser;
+  isAdmin?: boolean;
+}
+
+export async function requireAuth(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Authentication required. Missing bearer token.' });
+    return;
+  }
+
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) {
+    res.status(401).json({ error: 'Authentication required. Empty token.' });
+    return;
+  }
+
+  try {
+    const decoded = await adminAuth.verifyIdToken(token);
+    req.decodedUser = decoded;
+
+    const allowlisted = isAllowlistedAdmin(decoded);
+    const dbUser = await getOrCreateUser({
+      uid: decoded.uid,
+      email: decoded.email ?? '',
+      displayName:
+        decoded.name?.trim() ||
+        (decoded.email ? decoded.email.split('@')[0] : 'NOT3METQ Member'),
+      avatarUrl: decoded.picture ?? null,
+      promoteToAdmin: allowlisted,
+    });
+
+    req.dbUser = dbUser;
+    req.isAdmin = allowlisted || dbUser.role === 'admin';
+    next();
+  } catch (error) {
+    console.error('Authentication check failed:', error);
+    const message =
+      error instanceof Error && error.message.includes('Database')
+        ? error.message
+        : 'Invalid or expired authentication token.';
+    const status = message.includes('Database') ? 500 : 401;
+    res.status(status).json({ error: message });
+  }
+}
+
+export function requireAdmin(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+): void {
+  if (!req.dbUser || !req.isAdmin) {
+    res.status(403).json({ error: 'Administrator access required.' });
+    return;
+  }
+  next();
+}

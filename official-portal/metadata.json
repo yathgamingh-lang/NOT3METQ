@@ -1,0 +1,6 @@
+{
+  "name": "NOT3METQ Official Portal",
+  "description": "Official NOT3METQ software ecosystem portal by NOTQSHO and Yatharth Shrivastava. Authenticate to access official releases, AI Premium verification, account controls, and administration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

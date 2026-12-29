@@ -1,0 +1,163 @@
+import { authFetch } from './firebase.ts';
+import type {
+  AdminOverviewPayload,
+  GitHubReleaseInfo,
+  MePayload,
+  PortalDisplaySettings,
+  PortalUser,
+  PremiumState,
+} from '../types/portal.ts';
+
+async function parseJsonOrThrow<T>(response: Response): Promise<T> {
+  const data = (await response.json().catch(() => ({}))) as { error?: string } & T;
+  if (!response.ok) {
+    throw new Error(data.error || `Request failed (${response.status}).`);
+  }
+  return data;
+}
+
+export async function fetchLatestRelease(refresh = false): Promise<{
+  release: GitHubReleaseInfo;
+  displaySettings: PortalDisplaySettings;
+}> {
+  const query = refresh ? '?refresh=1' : '';
+  const res = await fetch(`/api/release/latest${query}`);
+  return parseJsonOrThrow(res);
+}
+
+export async function fetchMe(): Promise<MePayload> {
+  const res = await authFetch('/api/me');
+  return parseJsonOrThrow<MePayload>(res);
+}
+
+export async function updateDisplayNameApi(displayName: string): Promise<{ user: PortalUser }> {
+  const res = await authFetch('/api/me', {
+    method: 'PATCH',
+    body: JSON.stringify({ displayName }),
+  });
+  return parseJsonOrThrow<{ user: PortalUser }>(res);
+}
+
+export async function markAllNotificationsReadApi(): Promise<void> {
+  const res = await authFetch('/api/notifications/read-all', { method: 'POST' });
+  await parseJsonOrThrow(res);
+}
+
+export async function claimInitialAdminApi(): Promise<{ claimed: boolean; role: string }> {
+  const res = await authFetch('/api/admin/claim-initial-owner', { method: 'POST' });
+  return parseJsonOrThrow(res);
+}
+
+export async function fetchPremiumStatusApi(): Promise<PremiumState> {
+  const res = await authFetch('/api/premium/status');
+  return parseJsonOrThrow<PremiumState>(res);
+}
+
+export async function submitProofImageApi(file: File): Promise<{ message: string }> {
+  const formData = new FormData();
+  formData.append('subscribedConfirmed', 'true');
+  formData.append('proofImage', file);
+  const res = await authFetch('/api/premium/submissions', {
+    method: 'POST',
+    body: formData,
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function fetchPrivateProofBlobUrl(submissionId: number): Promise<string> {
+  const res = await authFetch(`/api/proofs/${submissionId}/file`);
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || 'Could not load proof screenshot.');
+  }
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
+
+export async function deleteProofFileApi(submissionId: number): Promise<void> {
+  const res = await authFetch(`/api/proofs/${submissionId}/file`, {
+    method: 'DELETE',
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function fetchAdminOverviewApi(): Promise<AdminOverviewPayload> {
+  const res = await authFetch('/api/admin/overview');
+  return parseJsonOrThrow<AdminOverviewPayload>(res);
+}
+
+export async function reviewSubmissionApi(
+  submissionId: number,
+  decision: 'approve' | 'reject',
+  reviewNote: string,
+): Promise<{ status: string }> {
+  const res = await authFetch(`/api/admin/submissions/${submissionId}/review`, {
+    method: 'POST',
+    body: JSON.stringify({ decision, reviewNote }),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function revokeCodeApi(codeId: number, reason: string): Promise<void> {
+  const res = await authFetch(`/api/admin/codes/${codeId}/revoke`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function createAnnouncementApi(payload: {
+  title: string;
+  body: string;
+  tone: 'info' | 'gold' | 'alert';
+  isActive: boolean;
+}): Promise<void> {
+  const res = await authFetch('/api/admin/announcements', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function toggleAnnouncementApi(id: number, isActive: boolean): Promise<void> {
+  const res = await authFetch(`/api/admin/announcements/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ isActive }),
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function deleteAnnouncementApi(id: number): Promise<void> {
+  const res = await authFetch(`/api/admin/announcements/${id}`, {
+    method: 'DELETE',
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function savePortalSettingsApi(
+  settings: PortalDisplaySettings,
+): Promise<{ portalSettings: PortalDisplaySettings }> {
+  const res = await authFetch('/api/admin/settings', {
+    method: 'PUT',
+    body: JSON.stringify(settings),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export function formatDate(raw: string | null | undefined): string {
+  if (!raw) return '—';
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}

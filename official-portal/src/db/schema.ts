@@ -1,0 +1,180 @@
+import { relations } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
+
+export const users = pgTable(
+  'users',
+  {
+    id: serial('id').primaryKey(),
+    uid: text('uid').notNull().unique(),
+    email: text('email').notNull(),
+    displayName: text('display_name').notNull(),
+    role: text('role').notNull().default('member'), // 'member' | 'admin'
+    membershipStatus: text('membership_status').notNull().default('standard'), // 'standard' | 'premium' | 'suspended'
+    premiumStatus: text('premium_status').notNull().default('none'), // 'none' | 'pending' | 'approved' | 'rejected'
+    avatarUrl: text('avatar_url'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_users_email').on(table.email)],
+);
+
+export const proofSubmissions = pgTable(
+  'proof_submissions',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    channelUrl: text('channel_url').notNull(),
+    subscribedConfirmed: boolean('subscribed_confirmed').notNull().default(true),
+    status: text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected'
+    originalFilename: text('original_filename').notNull(),
+    mimeType: text('mime_type').notNull(),
+    fileSizeBytes: integer('file_size_bytes').notNull(),
+    fileSha256: text('file_sha256').notNull(),
+    hasFile: boolean('has_file').notNull().default(true),
+    reviewNote: text('review_note'),
+    reviewedByUid: text('reviewed_by_uid'),
+    reviewedAt: timestamp('reviewed_at'),
+    deletedAt: timestamp('deleted_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_proof_submissions_user_id').on(table.userId),
+    index('idx_proof_submissions_status').on(table.status),
+  ],
+);
+
+export const proofFiles = pgTable('proof_files', {
+  id: serial('id').primaryKey(),
+  submissionId: integer('submission_id')
+    .references(() => proofSubmissions.id, { onDelete: 'cascade' })
+    .notNull()
+    .unique(),
+  dataBase64: text('data_base64').notNull(),
+  mimeType: text('mime_type').notNull(),
+  fileSizeBytes: integer('file_size_bytes').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const activationCodes = pgTable(
+  'activation_codes',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    submissionId: integer('submission_id')
+      .references(() => proofSubmissions.id, { onDelete: 'cascade' })
+      .notNull()
+      .unique(),
+    codeValue: text('code_value').notNull(),
+    codeMasked: text('code_masked').notNull(),
+    codeHash: text('code_hash').notNull().unique(),
+    status: text('status').notNull().default('active'), // 'active' | 'revoked'
+    issuedByUid: text('issued_by_uid').notNull(),
+    revokedReason: text('revoked_reason'),
+    revokedByUid: text('revoked_by_uid'),
+    revokedAt: timestamp('revoked_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_activation_codes_user_id').on(table.userId)],
+);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    title: text('title').notNull(),
+    message: text('message').notNull(),
+    category: text('category').notNull().default('info'), // 'info' | 'success' | 'warning' | 'error'
+    isRead: boolean('is_read').notNull().default(false),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_notifications_user_id').on(table.userId)],
+);
+
+export const announcements = pgTable('announcements', {
+  id: serial('id').primaryKey(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  tone: text('tone').notNull().default('info'), // 'info' | 'gold' | 'alert'
+  isActive: boolean('is_active').notNull().default(true),
+  createdByUid: text('created_by_uid').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const portalSettings = pgTable('portal_settings', {
+  id: serial('id').primaryKey(),
+  key: text('key').notNull().unique(),
+  valueJson: text('value_json').notNull(),
+  updatedByUid: text('updated_by_uid'),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: serial('id').primaryKey(),
+    actorUid: text('actor_uid').notNull(),
+    actorEmail: text('actor_email').notNull(),
+    action: text('action').notNull(),
+    targetType: text('target_type').notNull(),
+    targetId: text('target_id'),
+    details: text('details'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_audit_logs_created_at').on(table.createdAt)],
+);
+
+export const usersRelations = relations(users, ({ many }) => ({
+  submissions: many(proofSubmissions),
+  activationCodes: many(activationCodes),
+  notifications: many(notifications),
+}));
+
+export const proofSubmissionsRelations = relations(proofSubmissions, ({ one }) => ({
+  user: one(users, {
+    fields: [proofSubmissions.userId],
+    references: [users.id],
+  }),
+  file: one(proofFiles, {
+    fields: [proofSubmissions.id],
+    references: [proofFiles.submissionId],
+  }),
+  activationCode: one(activationCodes, {
+    fields: [proofSubmissions.id],
+    references: [activationCodes.submissionId],
+  }),
+}));
+
+export const activationCodesRelations = relations(activationCodes, ({ one }) => ({
+  user: one(users, {
+    fields: [activationCodes.userId],
+    references: [users.id],
+  }),
+  submission: one(proofSubmissions, {
+    fields: [activationCodes.submissionId],
+    references: [proofSubmissions.id],
+  }),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+  }),
+}));

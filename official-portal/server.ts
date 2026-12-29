@@ -1,0 +1,588 @@
+import dotenv from 'dotenv';
+import express, { type Request, type Response, type NextFunction } from 'express';
+import multer from 'multer';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { requireAdmin, requireAuth, type AuthRequest } from './src/middleware/auth.ts';
+import { hasEnvAdminAllowlist } from './src/lib/admin-auth.ts';
+import { isActivationSecretConfigured } from './src/lib/activation-code.ts';
+import { MAX_PROOF_FILE_BYTES, validateProofImageBuffer } from './src/lib/file-validation.ts';
+import { fetchLatestGitHubRelease } from './src/lib/github-release.ts';
+import {
+  announcementSchema,
+  releaseSettingsSchema,
+  reviewSubmissionSchema,
+  revokeCodeSchema,
+  submitProofSchema,
+  updateProfileSchema,
+} from './src/lib/validation.ts';
+import {
+  claimInitialAdminIfNone,
+  countAdmins,
+  createAnnouncementAdmin,
+  createProofSubmission,
+  deleteAnnouncementAdmin,
+  deleteUserProofFile,
+  getActiveAnnouncements,
+  getAdminOverviewData,
+  getNotificationsForUser,
+  getPortalSettings,
+  getPrivateProofFileForUser,
+  getUserPremiumState,
+  markAllNotificationsRead,
+  reviewProofSubmissionTransaction,
+  revokeActivationCodeTransaction,
+  savePortalSettings,
+  updateAnnouncementStatusAdmin,
+  updateUserDisplayName,
+} from './src/db/queries.ts';
+
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_PROOF_FILE_BYTES,
+    files: 1,
+  },
+});
+
+export function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
+  app.use(express.json({ limit: '1mb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      status: 'ok',
+      service: 'NOT3METQ Official Portal',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Public portal config & release metadata (no user PII, no fabricated release data)
+  app.get('/api/release/latest', async (req, res) => {
+    try {
+      const refresh = req.query['refresh'] === '1';
+      const [release, settings] = await Promise.all([
+        fetchLatestGitHubRelease(refresh),
+        getPortalSettings(),
+      ]);
+      res.json({
+        release,
+        displaySettings: {
+          customBannerNote: settings.customBannerNote,
+          showAssets: settings.showAssets,
+          showNotesPreview: settings.showNotesPreview,
+          onekeyLaunchLabel: settings.onekeyLaunchLabel,
+          terminalLaunchLabel: settings.terminalLaunchLabel,
+          ownerBio: settings.ownerBio,
+          ownerContactEmail: settings.ownerContactEmail,
+        },
+      });
+    } catch (error) {
+      console.error('Failed to serve latest release:', error);
+      res.status(500).json({ error: 'Unable to load release information.' });
+    }
+  });
+
+  // Authenticated user profile & dashboard snapshot
+  app.get('/api/me', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const dbUser = req.dbUser!;
+      const [premium, notifications, announcements, settings, adminCount] = await Promise.all([
+        getUserPremiumState(dbUser.id),
+        getNotificationsForUser(dbUser.id),
+        getActiveAnnouncements(),
+        getPortalSettings(),
+        countAdmins(),
+      ]);
+
+      const canClaimInitialAdmin = !hasEnvAdminAllowlist() && adminCount === 0;
+
+      res.json({
+        user: {
+          id: dbUser.id,
+          uid: dbUser.uid,
+          email: dbUser.email,
+          displayName: dbUser.displayName,
+          role: req.isAdmin ? 'admin' : dbUser.role,
+          membershipStatus: dbUser.membershipStatus,
+          premiumStatus: dbUser.premiumStatus,
+          avatarUrl: dbUser.avatarUrl,
+          createdAt: dbUser.createdAt,
+        },
+        isAdmin: Boolean(req.isAdmin),
+        canClaimInitialAdmin,
+        premium,
+        notifications,
+        announcements,
+        portalSettings: settings,
+      });
+    } catch (error) {
+      console.error('Failed to load profile snapshot:', error);
+      res.status(500).json({ error: 'Unable to load account dashboard.' });
+    }
+  });
+
+  app.patch('/api/me', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const parsed = updateProfileSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid profile update.' });
+        return;
+      }
+      const updated = await updateUserDisplayName(req.dbUser!.id, parsed.data.displayName);
+      res.json({
+        user: {
+          id: updated.id,
+          uid: updated.uid,
+          email: updated.email,
+          displayName: updated.displayName,
+          role: req.isAdmin ? 'admin' : updated.role,
+          membershipStatus: updated.membershipStatus,
+          premiumStatus: updated.premiumStatus,
+          avatarUrl: updated.avatarUrl,
+          createdAt: updated.createdAt,
+        },
+      });
+    } catch (error) {
+      console.error('Profile update failed:', error);
+      res.status(500).json({ error: 'Unable to update profile.' });
+    }
+  });
+
+  app.post('/api/notifications/read-all', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      await markAllNotificationsRead(req.dbUser!.id);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error('Failed to mark notifications read:', error);
+      res.status(500).json({ error: 'Unable to update notifications.' });
+    }
+  });
+
+  // One-time initial admin claim strictly locked once any admin exists or env allowlists are set
+  app.post('/api/admin/claim-initial-owner', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (hasEnvAdminAllowlist()) {
+        res.status(403).json({
+          error: 'Administrator accounts are managed via environment configuration.',
+        });
+        return;
+      }
+      const result = await claimInitialAdminIfNone(req.dbUser!);
+      if (!result.claimed) {
+        res.status(409).json({
+          error: 'An administrator account has already been configured for this portal.',
+        });
+        return;
+      }
+      res.json({ claimed: true, role: 'admin' });
+    } catch (error) {
+      console.error('Initial admin claim failed:', error);
+      res.status(500).json({ error: 'Unable to complete administrator setup.' });
+    }
+  });
+
+  // Premium status & submission routes
+  app.get('/api/premium/status', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const premium = await getUserPremiumState(req.dbUser!.id);
+      res.json(premium);
+    } catch (error) {
+      console.error('Failed to fetch Premium status:', error);
+      res.status(500).json({ error: 'Unable to load Premium status.' });
+    }
+  });
+
+  app.post(
+    '/api/premium/submissions',
+    requireAuth,
+    (req: Request, res: Response, next: NextFunction) => {
+      upload.single('proofImage')(req, res, (err: unknown) => {
+        if (err instanceof multer.MulterError) {
+          const msg =
+            err.code === 'LIMIT_FILE_SIZE'
+              ? 'Screenshot exceeds the 5 MB maximum upload size.'
+              : 'File upload failed. Please select a single PNG, JPEG, or WebP image.';
+          res.status(400).json({ error: msg });
+          return;
+        }
+        if (err) {
+          res.status(400).json({ error: 'Invalid upload request.' });
+          return;
+        }
+        next();
+      });
+    },
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const bodyParsed = submitProofSchema.safeParse(req.body);
+        if (!bodyParsed.success) {
+          res.status(400).json({
+            error: 'Please confirm that you have subscribed to the official YouTube channel before uploading proof.',
+          });
+          return;
+        }
+
+        const file = req.file;
+        if (!file || !file.buffer) {
+          res.status(400).json({ error: 'Please select a screenshot image to upload.' });
+          return;
+        }
+
+        let validated;
+        try {
+          validated = validateProofImageBuffer(file.buffer, file.originalname);
+        } catch (validationErr) {
+          res.status(400).json({
+            error: validationErr instanceof Error ? validationErr.message : 'Invalid image file.',
+          });
+          return;
+        }
+
+        const submission = await createProofSubmission({
+          userId: req.dbUser!.id,
+          userUid: req.dbUser!.uid,
+          userEmail: req.dbUser!.email,
+          originalFilename: validated.safeFilename,
+          mimeType: validated.mimeType,
+          fileSizeBytes: validated.fileSizeBytes,
+          fileSha256: validated.fileSha256,
+          fileBase64: file.buffer.toString('base64'),
+        });
+
+        res.status(201).json({
+          submission: {
+            id: submission.id,
+            status: submission.status,
+            originalFilename: submission.originalFilename,
+            mimeType: submission.mimeType,
+            fileSizeBytes: submission.fileSizeBytes,
+            hasFile: submission.hasFile,
+            createdAt: submission.createdAt,
+          },
+          message:
+            'Your proof has been submitted. Our team will review it. Premium activation is not automatic.',
+        });
+      } catch (error) {
+        if (error instanceof Error && error.message === 'PENDING_EXISTS') {
+          res.status(409).json({
+            error: 'You already have a verification submission pending review.',
+          });
+          return;
+        }
+        if (error instanceof Error && error.message === 'ALREADY_PREMIUM') {
+          res.status(409).json({
+            error: 'Your account already has an active Premium activation code.',
+          });
+          return;
+        }
+        console.error('Proof submission failed:', error);
+        res.status(500).json({ error: 'Unable to submit proof at this time.' });
+      }
+    },
+  );
+
+  // Private, authorized proof file access (never public!)
+  app.get('/api/proofs/:id/file', requireAuth, async (req: AuthRequest, res) => {
+    const idParam = Number.parseInt(String(req.params['id']), 10);
+    if (!Number.isFinite(idParam) || idParam <= 0) {
+      res.status(400).json({ error: 'Invalid submission ID.' });
+      return;
+    }
+
+    try {
+      const result = await getPrivateProofFileForUser({
+        submissionId: idParam,
+        requesterUserId: req.dbUser!.id,
+        isAdmin: Boolean(req.isAdmin),
+      });
+
+      if (!result.found) {
+        res.status(404).json({ error: 'Proof image not found or has been deleted.' });
+        return;
+      }
+      if (result.forbidden) {
+        res.status(403).json({ error: 'You do not have permission to access this proof file.' });
+        return;
+      }
+
+      const buffer = Buffer.from(result.file.dataBase64, 'base64');
+      res.setHeader('Content-Type', result.file.mimeType);
+      res.setHeader('Content-Length', String(buffer.length));
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
+      res.send(buffer);
+    } catch (error) {
+      console.error('Private proof retrieval failed:', error);
+      res.status(500).json({ error: 'Unable to load proof image.' });
+    }
+  });
+
+  app.delete('/api/proofs/:id/file', requireAuth, async (req: AuthRequest, res) => {
+    const idParam = Number.parseInt(String(req.params['id']), 10);
+    if (!Number.isFinite(idParam) || idParam <= 0) {
+      res.status(400).json({ error: 'Invalid submission ID.' });
+      return;
+    }
+
+    try {
+      const result = await deleteUserProofFile({
+        submissionId: idParam,
+        actor: req.dbUser!,
+        isAdmin: Boolean(req.isAdmin),
+      });
+
+      if (!result.found) {
+        res.status(404).json({ error: 'Proof submission not found.' });
+        return;
+      }
+      if (result.forbidden) {
+        res.status(403).json({ error: 'You do not have permission to delete this proof.' });
+        return;
+      }
+
+      res.json({ deleted: true });
+    } catch (error) {
+      console.error('Proof file deletion failed:', error);
+      res.status(500).json({ error: 'Unable to delete uploaded proof.' });
+    }
+  });
+
+  // Administrator routes (strictly enforced server-side)
+  app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req: AuthRequest, res) => {
+    try {
+      const [overview, settings] = await Promise.all([
+        getAdminOverviewData(),
+        getPortalSettings(),
+      ]);
+      res.json({
+        ...overview,
+        portalSettings: settings,
+        configWarnings: {
+          envAllowlistConfigured: hasEnvAdminAllowlist(),
+          activationSecretConfigured: isActivationSecretConfigured(),
+        },
+      });
+    } catch (error) {
+      console.error('Admin overview failed:', error);
+      res.status(500).json({ error: 'Unable to load administrator overview.' });
+    }
+  });
+
+  app.post(
+    '/api/admin/submissions/:id/review',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthRequest, res) => {
+      const submissionId = Number.parseInt(String(req.params['id']), 10);
+      if (!Number.isFinite(submissionId) || submissionId <= 0) {
+        res.status(400).json({ error: 'Invalid submission ID.' });
+        return;
+      }
+
+      const parsed = reviewSubmissionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid review payload.' });
+        return;
+      }
+
+      try {
+        const result = await reviewProofSubmissionTransaction({
+          submissionId,
+          decision: parsed.data.decision,
+          reviewNote: parsed.data.reviewNote,
+          adminUser: req.dbUser!,
+        });
+
+        if (result.status === 'not_found') {
+          res.status(404).json({ error: 'Submission not found.' });
+          return;
+        }
+        if (result.status === 'duplicate_code' || result.status === 'already_approved') {
+          res.status(409).json({
+            error: 'This submission has already been approved and issued an activation code.',
+            code: 'code' in result ? result.code : null,
+          });
+          return;
+        }
+        if (result.status === 'cannot_reject_approved') {
+          res.status(409).json({
+            error: 'An approved submission cannot be rejected directly. Revoke the activation code instead if policy requires.',
+          });
+          return;
+        }
+
+        res.json({ status: result.status, code: 'code' in result ? result.code : null });
+      } catch (error) {
+        console.error('Review submission failed:', error);
+        res.status(500).json({ error: 'Unable to process verification review.' });
+      }
+    },
+  );
+
+  app.post('/api/admin/codes/:id/revoke', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+    const codeId = Number.parseInt(String(req.params['id']), 10);
+    if (!Number.isFinite(codeId) || codeId <= 0) {
+      res.status(400).json({ error: 'Invalid activation code ID.' });
+      return;
+    }
+
+    const parsed = revokeCodeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid revocation reason.' });
+      return;
+    }
+
+    try {
+      const result = await revokeActivationCodeTransaction({
+        codeId,
+        reason: parsed.data.reason,
+        adminUser: req.dbUser!,
+      });
+
+      if (!result.found) {
+        res.status(404).json({ error: 'Activation code not found.' });
+        return;
+      }
+      if (result.alreadyRevoked) {
+        res.status(409).json({ error: 'Activation code is already revoked.' });
+        return;
+      }
+
+      res.json({ revoked: true });
+    } catch (error) {
+      console.error('Code revocation failed:', error);
+      res.status(500).json({ error: 'Unable to revoke activation code.' });
+    }
+  });
+
+  app.post('/api/admin/announcements', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+    const parsed = announcementSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid announcement.' });
+      return;
+    }
+
+    try {
+      const created = await createAnnouncementAdmin({
+        ...parsed.data,
+        adminUser: req.dbUser!,
+      });
+      res.status(201).json({ announcement: created });
+    } catch (error) {
+      console.error('Create announcement failed:', error);
+      res.status(500).json({ error: 'Unable to publish announcement.' });
+    }
+  });
+
+  app.patch('/api/admin/announcements/:id', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+    const id = Number.parseInt(String(req.params['id']), 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid announcement ID.' });
+      return;
+    }
+    const isActive = Boolean(req.body?.isActive);
+    try {
+      const updated = await updateAnnouncementStatusAdmin({
+        id,
+        isActive,
+        adminUser: req.dbUser!,
+      });
+      if (!updated) {
+        res.status(404).json({ error: 'Announcement not found.' });
+        return;
+      }
+      res.json({ announcement: updated });
+    } catch (error) {
+      console.error('Update announcement failed:', error);
+      res.status(500).json({ error: 'Unable to update announcement.' });
+    }
+  });
+
+  app.delete('/api/admin/announcements/:id', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+    const id = Number.parseInt(String(req.params['id']), 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid announcement ID.' });
+      return;
+    }
+    try {
+      const deleted = await deleteAnnouncementAdmin(id, req.dbUser!);
+      if (!deleted) {
+        res.status(404).json({ error: 'Announcement not found.' });
+        return;
+      }
+      res.json({ deleted: true });
+    } catch (error) {
+      console.error('Delete announcement failed:', error);
+      res.status(500).json({ error: 'Unable to delete announcement.' });
+    }
+  });
+
+  app.put('/api/admin/settings', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+    const parsed = releaseSettingsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid settings.' });
+      return;
+    }
+    try {
+      const saved = await savePortalSettings(parsed.data, req.dbUser!);
+      res.json({ portalSettings: saved });
+    } catch (error) {
+      console.error('Save settings failed:', error);
+      res.status(500).json({ error: 'Unable to save portal settings.' });
+    }
+  });
+
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  return app;
+}
+
+async function startServer() {
+  const app = createApp();
+  const isProd = process.env['NODE_ENV'] === 'production';
+  const port = Number.parseInt(process.env['PORT'] ?? '3000', 10) || 3000;
+
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`NOT3METQ Official Portal running on http://0.0.0.0:${port}`);
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
