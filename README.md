@@ -1,44 +1,102 @@
+<div align="center">
+
 # NOT3METQ
 
-**Developer:** Yatharth Shrivastava  
-**Organization:** NOTQSHO
+### A focused desktop assistant with a developer identity layer.
 
-This repository contains the existing NOTEMETQ membership service and web flow, a reusable React desktop integration component, and a separate NOT3METQ C# Windows AI-assistant source with its own installer workflow.
+**Built by Yatharth Shrivastava · NOTQSHO**
 
-## Live services
+[![Windows Installer](https://img.shields.io/badge/Windows-Installer-171923?style=for-the-badge&logo=windows)](https://github.com/yathgamingh-lang/NOT3METQ/actions/workflows/windows-csharp-assistant.yml)
+[![Membership API](https://img.shields.io/badge/API-Render-6D4AFF?style=for-the-badge&logo=render)](https://notemetq-membership-api.onrender.com/health/ready)
+[![Repository](https://img.shields.io/badge/Source-GitHub-181717?style=for-the-badge&logo=github)](https://github.com/yathgamingh-lang/NOT3METQ)
 
-- Membership web flow: https://notemetq-membership.onrender.com
-- Official portal membership page: https://notemetq-portal.onrender.com/membership.html
-- Membership API: https://notemetq-membership-api.onrender.com
-- API readiness: https://notemetq-membership-api.onrender.com/health/ready
-- Neon project: https://console.neon.tech/app/projects/wandering-pine-44908124/branches/br-cold-union-bruv1qk1
+[Windows build workflow](https://github.com/yathgamingh-lang/NOT3METQ/actions/workflows/windows-csharp-assistant.yml) · [Membership portal](https://notemetq-membership.onrender.com) · [API documentation](https://notemetq-membership-api.onrender.com/docs)
 
-## Repository layout
+</div>
 
-- `membership-api/` — FastAPI membership/licensing service. Render deploys this directory as a Docker web service.
-- `web/` — standalone membership and Authority Card web flow. Render deploys this directory as a static site.
-- `desktop-integration/` — reusable React membership component and integration notes for the Tauri desktop client.
-- `desktop-app/csharp-assistant/` — drop folder for the rebranded C#/.NET desktop AI assistant source ZIP; the Windows workflow extracts and builds it.
+---
 
-## Membership flow
+## Overview
 
-1. Register a member name and age.
-2. Select FREE to continue to the downloads flow, or activate PREMIUM.
-3. PREMIUM members can create a Developer Authority Card with photo, signature, theme, and a public QR identity.
-4. Membership token is stored hashed in Neon; the client receives it once. Desktop integration should store it using the operating system credential store.
+NOT3METQ brings together a Windows desktop assistant build, a FREE/PREMIUM membership flow, and a public Developer Authority Card. The repository keeps the desktop source, browser portal, API, and reusable integration in clearly separated folders.
 
-## Server-side configuration
+## Features
 
-Set these only in Render's environment settings; never add them to frontend source, desktop binaries, or commits:
+| Area | What it includes |
+| --- | --- |
+| Membership | Member registration, FREE selection, and PREMIUM activation |
+| Authority Card | Display name, age visibility, role, profile image, signature, theme, and public identity QR |
+| Windows installer | Self-contained .NET installer workflow and SHA-256 checksum |
+| Web portal | Browser-based membership and card creation flow |
+| API | FastAPI service with database-backed member and card records |
 
-- `DATABASE_URL` — Neon PostgreSQL connection string.
-- `NOTEMETQ_PREMIUM_ACTIVATION_CODE` — premium activation secret.
-- `ALLOWED_ORIGINS` — trusted browser origins.
+## Project structure
 
-## Desktop integration
+```text
+NOT3METQ/
+├── desktop-app/
+│   ├── csharp-assistant/       # Windows assistant source archive and build output
+│   └── src/                    # Membership API deployment source
+├── desktop-integration/        # Reusable desktop membership integration
+├── membership-api/             # API support and legacy service files
+├── web/                        # Membership and Authority Card portal
+├── docs/                       # Build and integration notes
+└── .github/workflows/           # Windows installer automation
+```
 
-See [desktop-integration/README.md](desktop-integration/README.md). The component must be mounted in the original desktop startup/setup route and use the desktop app's secure credential store.
+## Live endpoints
 
-## Build status
+| Service | Link |
+| --- | --- |
+| Membership portal | https://notemetq-membership.onrender.com |
+| Membership API | https://notemetq-membership-api.onrender.com |
+| API readiness | https://notemetq-membership-api.onrender.com/health/ready |
+| Interactive API docs | https://notemetq-membership-api.onrender.com/docs |
 
-The membership API and web flow are deployed. The separate **NOT3METQ C# Assistant Installer** workflow is ready. Upload the supplied `NOT3METQ-source.zip` to `desktop-app/csharp-assistant/NOT3METQ-source.zip` and push to `main`; the workflow extracts it, builds `NOT3METQ-Setup-0.9.0.exe`, and uploads it as a GitHub Actions artifact. The Tauri/Python desktop source remains a separate track. See [docs/desktop-build.md](docs/desktop-build.md).
+## Build the Windows installer
+
+1. Open the [Windows installer workflow](https://github.com/yathgamingh-lang/NOT3METQ/actions/workflows/windows-csharp-assistant.yml).
+2. Select the latest successful run on `main`.
+3. Download the `NOT3METQ-CSharp-Assistant-Installer` artifact.
+4. Extract the artifact ZIP to view the setup executable and checksum file.
+5. Verify the SHA-256 checksum before installing.
+
+The workflow builds from `desktop-app/csharp-assistant/NOT3METQ-source.zip`, runs the automated test suite, packages the installer, and uploads the output as a workflow artifact. A successful CI build is not the same as a digitally signed Windows release; unsigned builds may still show publisher or reputation warnings. Do not bypass Windows or browser security warnings.
+
+## Membership and card flow
+
+1. Register a member profile.
+2. Choose FREE or activate PREMIUM with the private activation code.
+3. PREMIUM members can create a Developer Authority Card.
+4. The card's QR code opens its public identity page.
+
+### Server configuration
+
+Configure secrets only in the Render service environment:
+
+- `DATABASE_URL`
+- `NOTEMETQ_PREMIUM_ACTIVATION_CODE`
+- `NOTEMETQ_ALLOWED_ORIGINS`
+
+Never commit activation codes, database credentials, or member access tokens.
+
+## Development notes
+
+- The C# Windows assistant is built by the GitHub Actions workflow.
+- The browser portal is served from `web/`.
+- The membership API is deployed separately from the desktop application.
+- Keep API validation and desktop request payloads aligned when changing membership or card fields.
+
+## Ownership
+
+**Product:** NOT3METQ  
+**Organization:** NOTQSHO  
+**Developer:** Yatharth Shrivastava
+
+---
+
+<div align="center">
+
+**NOT3METQ · Built with care by NOTQSHO**
+
+</div>
