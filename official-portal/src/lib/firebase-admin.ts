@@ -1,10 +1,10 @@
-import { initializeApp, getApps, getApp, cert, applicationDefault } from 'firebase-admin/app';
+import { initializeApp, getApps, getApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-function getCredential() {
+function getOptionalCredential() {
   const raw = process.env['FIREBASE_SERVICE_ACCOUNT_JSON']?.trim();
-  if (!raw) return applicationDefault();
+  if (!raw) return undefined;
   try {
     const serviceAccount = JSON.parse(raw) as {
       project_id?: string;
@@ -24,11 +24,14 @@ function getCredential() {
   }
 }
 
+// ID-token verification uses the project's public signing certificates and project ID.
+// A service-account key is optional here; provide it only for Admin SDK operations that
+// require privileged Google credentials.
 const adminApp = getApps().length
   ? getApp()
   : initializeApp({
       projectId: firebaseConfig.projectId,
-      credential: getCredential(),
+      ...(getOptionalCredential() ? { credential: getOptionalCredential() } : {}),
     });
 
 export const adminAuth = getAuth(adminApp);
