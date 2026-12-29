@@ -27,11 +27,12 @@ function getOptionalCredential() {
 // ID-token verification uses the project's public signing certificates and project ID.
 // A service-account key is optional here; provide it only for Admin SDK operations that
 // require privileged Google credentials.
+const optionalCredential = getOptionalCredential();
 const adminApp = getApps().length
   ? getApp()
   : initializeApp({
       projectId: firebaseConfig.projectId,
-      ...(getOptionalCredential() ? { credential: getOptionalCredential() } : {}),
+      ...(optionalCredential ? { credential: optionalCredential } : {}),
     });
 
 export const adminAuth = getAuth(adminApp);
