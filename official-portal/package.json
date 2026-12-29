@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "npm test && vite build",
-    "start": "npm run db:push && tsx server.ts",
+    "start": "tsx server.ts",
     "db:push": "drizzle-kit push --config=src/db/drizzle.config.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
