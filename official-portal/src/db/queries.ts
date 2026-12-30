@@ -1021,9 +1021,11 @@ export async function pollDevicePairing(code: string, pollSecret: string) {
     if (pairing.status !== 'approved' || !pairing.approvedUid) {
       return { status: 'pending' as const };
     }
-    await db.update(devicePairings)
+    const [consumed] = await db.update(devicePairings)
       .set({ consumedAt: new Date(), status: 'consumed' })
-      .where(and(eq(devicePairings.id, pairing.id), eq(devicePairings.status, 'approved'), isNull(devicePairings.consumedAt)));
+      .where(and(eq(devicePairings.id, pairing.id), eq(devicePairings.status, 'approved'), isNull(devicePairings.consumedAt)))
+      .returning({ id: devicePairings.id });
+    if (!consumed) return { status: 'expired' as const };
     return { status: 'approved' as const, uid: pairing.approvedUid };
   } catch (error) {
     wrapDbError('Failed to poll device pairing', error);
