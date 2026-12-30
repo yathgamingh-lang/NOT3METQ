@@ -978,6 +978,12 @@ async function ensureDevicePairingTable() {
   await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_device_pairings_status_expiry ON device_pairings (status, expires_at)`);
 }
 
+export async function checkDevicePairingStorage() {
+  await ensureDevicePairingTable();
+  await db.select({ id: devicePairings.id }).from(devicePairings).limit(1);
+  return true;
+}
+
 export async function createDevicePairing() {
   await ensureDevicePairingTable();
   const code = 'NOT3-' + randomBytes(6).toString('hex').toUpperCase();
