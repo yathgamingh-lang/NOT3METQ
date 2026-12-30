@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, gt } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, gt, sql } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
 import { db } from './index.ts';
 import {
@@ -964,7 +964,22 @@ export async function getAdminOverviewData() {
 
 const hashPairingValue = (value: string) => createHash('sha256').update(value).digest('hex');
 
+async function ensureDevicePairingTable() {
+  await db.execute(sql\`CREATE TABLE IF NOT EXISTS device_pairings (
+    id SERIAL PRIMARY KEY,
+    code_hash TEXT NOT NULL UNIQUE,
+    poll_secret_hash TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    approved_uid TEXT,
+    expires_at TIMESTAMP NOT NULL,
+    consumed_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )\`);
+  await db.execute(sql\`CREATE INDEX IF NOT EXISTS idx_device_pairings_status_expiry ON device_pairings (status, expires_at)\`);
+}
+
 export async function createDevicePairing() {
+  await ensureDevicePairingTable();
   const code = 'NOT3-' + randomBytes(4).toString('hex').toUpperCase();
   const pollSecret = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
@@ -982,6 +997,7 @@ export async function createDevicePairing() {
 
 export async function approveDevicePairing(code: string, uid: string) {
   try {
+    await ensureDevicePairingTable();
     const [updated] = await db
       .update(devicePairings)
       .set({ status: 'approved', approvedUid: uid })
@@ -1000,6 +1016,7 @@ export async function approveDevicePairing(code: string, uid: string) {
 
 export async function pollDevicePairing(code: string, pollSecret: string) {
   try {
+    await ensureDevicePairingTable();
     const rows = await db
       .select({
         id: devicePairings.id,
