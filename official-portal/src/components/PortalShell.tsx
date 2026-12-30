@@ -32,6 +32,7 @@ const ROUTE_TITLES: Record<PortalRoute, string> = {
   developer: 'Developer & Organization',
   profile: 'Profile & Alerts',
   admin: 'Admin Console',
+  pair: 'Pair Device',
   privacy: 'Privacy Policy',
   terms: 'Verification Policy',
   'not-found': 'Not Found',
