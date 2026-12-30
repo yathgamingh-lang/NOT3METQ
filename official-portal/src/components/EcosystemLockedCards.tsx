@@ -38,11 +38,11 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0f] via-[#0b0b0f]/35 to-transparent" />
           <div className="absolute bottom-4 left-6 right-6 flex items-center justify-between gap-3">
             <span className="shimmer-gold-text text-xs font-semibold tracking-[0.2em]">
-              EARLY ACCESS
+              COMING SOON
             </span>
             <span className="inline-flex items-center gap-1.5 text-xs text-[#d4d4d8]">
-              <TerminalSquare className="h-3.5 w-3.5 text-[#d4af37]" aria-hidden="true" />
-              <span>Installer available</span>
+              <Lock className="h-3.5 w-3.5 text-[#ef4444]" aria-hidden="true" />
+              <span>Locked</span>
             </span>
           </div>
         </div>
@@ -85,11 +85,11 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0f] via-[#0b0b0f]/35 to-transparent" />
           <div className="absolute bottom-4 left-6 right-6 flex items-center justify-between gap-3">
             <span className="shimmer-gold-text text-xs font-semibold tracking-[0.2em]">
-              COMING SOON
+              EARLY ACCESS
             </span>
             <span className="inline-flex items-center gap-1.5 text-xs text-[#d4d4d8]">
-              <Lock className="h-3.5 w-3.5 text-[#ef4444]" aria-hidden="true" />
-              <span>Locked</span>
+              <TerminalSquare className="h-3.5 w-3.5 text-[#d4af37]" aria-hidden="true" />
+              <span>Installer available</span>
             </span>
           </div>
         </div>
