@@ -555,6 +555,10 @@ export function createApp() {
   return app;
 }
 
+// Vercel detects this Express entrypoint and serves the exported app as a Function.
+const vercelApp = createApp();
+export default vercelApp;
+
 async function startServer() {
   const app = createApp();
   const isProd = process.env['NODE_ENV'] === 'production';
