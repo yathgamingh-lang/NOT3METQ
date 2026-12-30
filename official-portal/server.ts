@@ -18,6 +18,9 @@ import {
 } from './src/lib/validation.ts';
 import {
   claimInitialAdminIfNone,
+  createDevicePairing,
+  approveDevicePairing,
+  pollDevicePairing,
   countAdmins,
   createAnnouncementAdmin,
   createProofSubmission,
@@ -94,6 +97,57 @@ export function createApp() {
     } catch (error) {
       console.error('Failed to serve latest release:', error);
       res.status(500).json({ error: 'Unable to load release information.' });
+    }
+  });
+
+
+  // Short-lived terminal pairing. The poll secret is never placed in the browser URL.
+  app.post('/api/device-pairings', async (_req, res) => {
+    try {
+      const pairing = await createDevicePairing();
+      res.status(201).json({ code: pairing.code, pollSecret: pairing.pollSecret, expiresAt: pairing.expiresAt });
+    } catch (error) {
+      console.error('Device pairing creation failed:', error);
+      res.status(500).json({ error: 'Unable to start terminal pairing.' });
+    }
+  });
+
+  app.post('/api/device-pairings/approve', requireAuth, async (req: AuthRequest, res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
+    if (!/^NOT3-[A-F0-9]{8}$/.test(code)) {
+      res.status(400).json({ error: 'Enter a valid NOT3 pairing code.' });
+      return;
+    }
+    try {
+      const approved = await approveDevicePairing(code, req.dbUser!.uid);
+      if (!approved) {
+        res.status(404).json({ error: 'Pairing code is invalid, expired, or already used.' });
+        return;
+      }
+      res.json({ approved: true, message: 'Terminal pairing approved. Return to your terminal.' });
+    } catch (error) {
+      console.error('Device pairing approval failed:', error);
+      res.status(500).json({ error: 'Unable to approve this terminal.' });
+    }
+  });
+
+  app.post('/api/device-pairings/poll', async (req, res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
+    const pollSecret = req.header('x-not3-poll-secret') ?? '';
+    if (!/^NOT3-[A-F0-9]{8}$/.test(code) || pollSecret.length < 40 || pollSecret.length > 100) {
+      res.status(400).json({ error: 'Invalid pairing poll request.' });
+      return;
+    }
+    try {
+      const result = await pollDevicePairing(code, pollSecret);
+      if (result.status === 'expired') {
+        res.status(410).json({ status: 'expired', error: 'Pairing expired. Start again in the terminal.' });
+        return;
+      }
+      res.json(result);
+    } catch (error) {
+      console.error('Device pairing poll failed:', error);
+      res.status(500).json({ error: 'Unable to check terminal pairing.' });
     }
   });
 
