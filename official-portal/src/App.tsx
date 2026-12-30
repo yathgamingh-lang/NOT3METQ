@@ -14,6 +14,7 @@ import { ProfileView } from './components/ProfileView.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
 import { LegalPages } from './components/LegalPages.tsx';
 import { NotFoundView } from './components/NotFoundView.tsx';
+import { PairDevice } from './components/PairDevice.tsx';
 import type {
   GitHubReleaseInfo,
   MePayload,
@@ -40,6 +41,7 @@ const PATH_TO_ROUTE: Record<string, PortalRoute> = {
   '/developer': 'developer',
   '/profile': 'profile',
   '/admin': 'admin',
+  '/pair': 'pair',
   '/privacy': 'privacy',
   '/terms': 'terms',
 };
@@ -52,6 +54,7 @@ const ROUTE_TO_PATH: Record<PortalRoute, string> = {
   developer: '/developer',
   profile: '/profile',
   admin: '/admin',
+  pair: '/pair',
   privacy: '/privacy',
   terms: '/terms',
   'not-found': '/404',
@@ -363,6 +366,9 @@ export default function App() {
             onSignOut={handleSignOut}
           />
         );
+
+      case 'pair':
+        return <PairDevice />;
 
       case 'admin':
         if (!meData.isAdmin) {
