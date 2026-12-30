@@ -965,7 +965,7 @@ export async function getAdminOverviewData() {
 const hashPairingValue = (value: string) => createHash('sha256').update(value).digest('hex');
 
 async function ensureDevicePairingTable() {
-  await db.execute(sql\`CREATE TABLE IF NOT EXISTS device_pairings (
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS device_pairings (
     id SERIAL PRIMARY KEY,
     code_hash TEXT NOT NULL UNIQUE,
     poll_secret_hash TEXT NOT NULL,
@@ -974,8 +974,8 @@ async function ensureDevicePairingTable() {
     expires_at TIMESTAMP NOT NULL,
     consumed_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
-  )\`);
-  await db.execute(sql\`CREATE INDEX IF NOT EXISTS idx_device_pairings_status_expiry ON device_pairings (status, expires_at)\`);
+  )`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_device_pairings_status_expiry ON device_pairings (status, expires_at)`);
 }
 
 export async function createDevicePairing() {
