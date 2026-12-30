@@ -114,7 +114,7 @@ export function createApp() {
 
   app.post('/api/device-pairings/approve', requireAuth, async (req: AuthRequest, res) => {
     const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
-    if (!/^NOT3-[A-F0-9]{8}$/.test(code)) {
+    if (!/^NOT3-[A-F0-9]{12}$/.test(code)) {
       res.status(400).json({ error: 'Enter a valid NOT3 pairing code.' });
       return;
     }
@@ -134,7 +134,7 @@ export function createApp() {
   app.post('/api/device-pairings/poll', async (req, res) => {
     const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
     const pollSecret = req.header('x-not3-poll-secret') ?? '';
-    if (!/^NOT3-[A-F0-9]{8}$/.test(code) || pollSecret.length < 40 || pollSecret.length > 100) {
+    if (!/^NOT3-[A-F0-9]{12}$/.test(code) || pollSecret.length < 40 || pollSecret.length > 100) {
       res.status(400).json({ error: 'Invalid pairing poll request.' });
       return;
     }
