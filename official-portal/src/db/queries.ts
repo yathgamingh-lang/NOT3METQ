@@ -1,7 +1,9 @@
-import { and, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, gt } from 'drizzle-orm';
+import { createHash, randomBytes } from 'node:crypto';
 import { db } from './index.ts';
 import {
   activationCodes,
+  devicePairings,
   announcements,
   auditLogs,
   notifications,
@@ -956,5 +958,74 @@ export async function getAdminOverviewData() {
     };
   } catch (error) {
     wrapDbError('Failed to fetch admin overview', error);
+  }
+}
+
+
+const hashPairingValue = (value: string) => createHash('sha256').update(value).digest('hex');
+
+export async function createDevicePairing() {
+  const code = 'NOT3-' + randomBytes(4).toString('hex').toUpperCase();
+  const pollSecret = randomBytes(32).toString('base64url');
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+  try {
+    await db.insert(devicePairings).values({
+      codeHash: hashPairingValue(code),
+      pollSecretHash: hashPairingValue(pollSecret),
+      expiresAt,
+    });
+    return { code, pollSecret, expiresAt };
+  } catch (error) {
+    wrapDbError('Failed to create device pairing', error);
+  }
+}
+
+export async function approveDevicePairing(code: string, uid: string) {
+  try {
+    const [updated] = await db
+      .update(devicePairings)
+      .set({ status: 'approved', approvedUid: uid })
+      .where(and(
+        eq(devicePairings.codeHash, hashPairingValue(code)),
+        eq(devicePairings.status, 'pending'),
+        gt(devicePairings.expiresAt, new Date()),
+        isNull(devicePairings.consumedAt),
+      ))
+      .returning({ id: devicePairings.id });
+    return Boolean(updated);
+  } catch (error) {
+    wrapDbError('Failed to approve device pairing', error);
+  }
+}
+
+export async function pollDevicePairing(code: string, pollSecret: string) {
+  try {
+    const rows = await db
+      .select({
+        id: devicePairings.id,
+        status: devicePairings.status,
+        approvedUid: devicePairings.approvedUid,
+        expiresAt: devicePairings.expiresAt,
+        consumedAt: devicePairings.consumedAt,
+      })
+      .from(devicePairings)
+      .where(and(
+        eq(devicePairings.codeHash, hashPairingValue(code)),
+        eq(devicePairings.pollSecretHash, hashPairingValue(pollSecret)),
+      ))
+      .limit(1);
+    const pairing = rows[0];
+    if (!pairing || pairing.expiresAt.getTime() <= Date.now() || pairing.consumedAt) {
+      return { status: 'expired' as const };
+    }
+    if (pairing.status !== 'approved' || !pairing.approvedUid) {
+      return { status: 'pending' as const };
+    }
+    await db.update(devicePairings)
+      .set({ consumedAt: new Date(), status: 'consumed' })
+      .where(and(eq(devicePairings.id, pairing.id), eq(devicePairings.status, 'approved'), isNull(devicePairings.consumedAt)));
+    return { status: 'approved' as const, uid: pairing.approvedUid };
+  } catch (error) {
+    wrapDbError('Failed to poll device pairing', error);
   }
 }
