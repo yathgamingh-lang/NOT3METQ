@@ -19,6 +19,7 @@ import {
 import {
   claimInitialAdminIfNone,
   createDevicePairing,
+  checkDevicePairingStorage,
   approveDevicePairing,
   pollDevicePairing,
   countAdmins,
@@ -100,6 +101,16 @@ export function createApp() {
     }
   });
 
+
+  app.get('/api/health/ready', async (_req, res) => {
+    try {
+      await checkDevicePairingStorage();
+      res.json({ status: 'ready', database: 'connected', devicePairing: 'ready' });
+    } catch (error) {
+      console.error('Readiness check failed:', error);
+      res.status(503).json({ status: 'not_ready', database: 'unavailable' });
+    }
+  });
 
   // Short-lived terminal pairing. The poll secret is never placed in the browser URL.
   app.post('/api/device-pairings', async (_req, res) => {
