@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { authFetch } from '../lib/firebase.ts';
 
 export function PairDevice() {
@@ -7,7 +7,7 @@ export function PairDevice() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const approve = async (event: React.FormEvent) => {
+  const approve = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true); setMessage(''); setError('');
     try {
