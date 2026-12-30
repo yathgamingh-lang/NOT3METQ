@@ -14,7 +14,7 @@ async function askSecret(q){
   if(!stdin.isTTY || typeof stdin.setRawMode!=='function') return ask(q);
   rl.pause(); stdout.write(q); let value='';
   return await new Promise((resolve,reject)=>{
-    const onData=b=>{for(const ch of b.toString('utf8')){if(ch==='\${x}'||ch==='\${x}'){cleanup();stdout.write('\${x}');resolve(value);return;}if(ch==='\${x}'){cleanup();reject(new Error('Cancelled'));return;}if(ch==='\${x}'||ch==='\${x}'){value=value.slice(0,-1);continue;}value+=ch;}};
+    const onData=b=>{for(const ch of b.toString('utf8')){if(ch==='\r'||ch==='\n'){cleanup();stdout.write('\n');resolve(value);return;}if(ch==='\u0003'){cleanup();reject(new Error('Cancelled'));return;}if(ch==='\u007f'||ch==='\b'){value=value.slice(0,-1);continue;}value+=ch;}};
     const cleanup=()=>{stdin.off('data',onData);stdin.setRawMode(false);stdin.pause();rl.resume();};
     stdin.setRawMode(true);stdin.resume();stdin.on('data',onData);
   });
