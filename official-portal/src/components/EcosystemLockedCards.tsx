@@ -110,8 +110,8 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'Copied' : 'Copy install command'}
             </button>
-            <p className="mt-3 text-xs text-[#a1a1aa]">After installation, open CMD and run: not3 setup, then not3. Requires Node.js 20+.</p>
-            <p className="mt-2 text-xs text-[#fbbf24]">Early release: Firebase device pairing and the expanded command catalogue are still in development.</p>
+            <p className="mt-3 text-xs text-[#a1a1aa]">After installation, open CMD and run: not3 setup, not3 pair, then not3. Requires Node.js 20+.</p>
+            <p className="mt-2 text-xs text-[#fbbf24]">Early release: Portal-confirmed device pairing is available. The expanded command catalogue is still in development.</p>
           </div>
           {settings.terminalLaunchLabel && (
             <p className="mt-4 border-t border-white/[0.08] pt-3 font-mono text-xs text-[#d4af37]">
