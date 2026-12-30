@@ -30,8 +30,8 @@ export function PairDevice() {
       <p className="mt-3 text-sm leading-relaxed text-[#a1a1aa]">Confirm only if you started this pairing request on your own computer. The code expires after five minutes and can be approved once.</p>
       <form onSubmit={approve} className="mt-6 space-y-4">
         <label className="block text-xs text-[#a1a1aa]" htmlFor="pair-code">One-time pairing code</label>
-        <input id="pair-code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} maxLength={13} placeholder="NOT3-XXXXXXXX" autoComplete="off" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 font-mono text-lg tracking-wider text-white outline-none focus:border-[#d4af37]" />
-        <button disabled={busy || code.trim().length !== 13} className="btn-gold-glow min-h-[44px] w-full rounded-xl px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? 'Confirming…' : 'Confirm this device'}</button>
+        <input id="pair-code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} maxLength={17} placeholder="NOT3-XXXXXXXX" autoComplete="off" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 font-mono text-lg tracking-wider text-white outline-none focus:border-[#d4af37]" />
+        <button disabled={busy || code.trim().length !== 17} className="btn-gold-glow min-h-[44px] w-full rounded-xl px-5 py-3 text-sm font-semibold disabled:opacity-50">{busy ? 'Confirming…' : 'Confirm this device'}</button>
       </form>
       {message && <p role="status" className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
       {error && <p role="alert" className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
