@@ -180,6 +180,7 @@ export type PortalRoute =
   | 'developer'
   | 'profile'
   | 'admin'
+  | 'pair'
   | 'privacy'
   | 'terms'
   | 'not-found';
