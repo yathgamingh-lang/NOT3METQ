@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock, TerminalSquare, Copy, Check } from 'lucide-react';
 import type { PortalDisplaySettings } from '../types/portal.ts';
 
 interface EcosystemLockedCardsProps {
@@ -12,6 +12,9 @@ const TERMINAL_IMG = '/src/assets/images/terminal_obsidian_module_1798550961377.
 export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
   const [onekeyImgError, setOnekeyImgError] = useState(false);
   const [terminalImgError, setTerminalImgError] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const installCommand = 'irm https://raw.githubusercontent.com/yathgamingh-lang/NOT3METQ/main/terminal/install.ps1 | iex';
+  const copyInstall = async () => { try { await navigator.clipboard.writeText(installCommand); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); } };
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -35,11 +38,11 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0f] via-[#0b0b0f]/35 to-transparent" />
           <div className="absolute bottom-4 left-6 right-6 flex items-center justify-between gap-3">
             <span className="shimmer-gold-text text-xs font-semibold tracking-[0.2em]">
-              COMING SOON
+              EARLY ACCESS
             </span>
             <span className="inline-flex items-center gap-1.5 text-xs text-[#d4d4d8]">
-              <Lock className="h-3.5 w-3.5 text-[#ef4444]" aria-hidden="true" />
-              <span>Locked</span>
+              <TerminalSquare className="h-3.5 w-3.5 text-[#d4af37]" aria-hidden="true" />
+              <span>Installer available</span>
             </span>
           </div>
         </div>
@@ -97,9 +100,18 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
               NOT3METQ Terminal
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#a1a1aa]">
-              Dedicated command interface designed for the NOT3METQ ecosystem. Preview interaction
-              is disabled until the official build ships.
+              Windows terminal client with a Gemini-powered prompt interface. Install it from PowerShell, then configure your Gemini API key locally.
             </p>
+          </div>
+          <div className="mt-5 rounded-xl border border-[#d4af37]/25 bg-black/30 p-4">
+            <p className="text-xs font-medium text-[#d4af37]">POWERSHELL INSTALL COMMAND</p>
+            <code className="mt-2 block break-all text-xs leading-relaxed text-[#e4e4e7]">{installCommand}</code>
+            <button type="button" onClick={copyInstall} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#d4af37]/30 px-3 py-2 text-xs text-[#f5d77a] hover:bg-[#d4af37]/10">
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? 'Copied' : 'Copy install command'}
+            </button>
+            <p className="mt-3 text-xs text-[#a1a1aa]">After installation, open CMD and run: not3 setup, then not3. Requires Node.js 20+.</p>
+            <p className="mt-2 text-xs text-[#fbbf24]">Early release: Firebase device pairing and the expanded command catalogue are still in development.</p>
           </div>
           {settings.terminalLaunchLabel && (
             <p className="mt-4 border-t border-white/[0.08] pt-3 font-mono text-xs text-[#d4af37]">
