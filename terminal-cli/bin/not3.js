@@ -12,10 +12,10 @@ const rl=createInterface({input:stdin,output:stdout});
 const ask=q=>rl.question(q);
 async function askSecret(q){
   if(!stdin.isTTY || typeof stdin.setRawMode!=='function') return ask(q);
-  stdout.write(q); let value='';
+  rl.pause(); stdout.write(q); let value='';
   return await new Promise((resolve,reject)=>{
     const onData=b=>{for(const ch of b.toString('utf8')){if(ch==='\\r'||ch==='\\n'){cleanup();stdout.write('\\n');resolve(value);return;}if(ch==='\\u0003'){cleanup();reject(new Error('Cancelled'));return;}if(ch==='\\u007f'||ch==='\\b'){value=value.slice(0,-1);continue;}value+=ch;}};
-    const cleanup=()=>{stdin.off('data',onData);stdin.setRawMode(false);stdin.pause();};
+    const cleanup=()=>{stdin.off('data',onData);stdin.setRawMode(false);stdin.pause();rl.resume();};
     stdin.setRawMode(true);stdin.resume();stdin.on('data',onData);
   });
 }
