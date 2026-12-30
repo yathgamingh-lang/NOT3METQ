@@ -140,6 +140,24 @@ export const auditLogs = pgTable(
   (table) => [index('idx_audit_logs_created_at').on(table.createdAt)],
 );
 
+
+export const devicePairings = pgTable(
+  'device_pairings',
+  {
+    id: serial('id').primaryKey(),
+    codeHash: text('code_hash').notNull().unique(),
+    pollSecretHash: text('poll_secret_hash').notNull(),
+    status: text('status').notNull().default('pending'),
+    approvedUid: text('approved_uid'),
+    expiresAt: timestamp('expires_at').notNull(),
+    consumedAt: timestamp('consumed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_device_pairings_status_expiry').on(table.status, table.expiresAt),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   submissions: many(proofSubmissions),
   activationCodes: many(activationCodes),
