@@ -1,33 +1,29 @@
 $ErrorActionPreference = "Stop"
-$RepoZip = "https://github.com/yathgamingh-lang/NOT3METQ/archive/refs/heads/main.zip"
-$Work = Join-Path $env:TEMP ("not3metq-install-" + [guid]::NewGuid().ToString("N"))
-$Zip = Join-Path $Work "source.zip"
-$Root = Join-Path $env:LOCALAPPDATA "NOT3METQ"
-$Package = Join-Path $Root "terminal-cli"
+$Base = Join-Path $env:LOCALAPPDATA "NOT3METQ"
+$Package = Join-Path $Base "terminal-cli"
+$Bin = Join-Path $Base "bin"
+$Raw = "https://raw.githubusercontent.com/yathgamingh-lang/NOT3METQ/main/terminal-cli"
 Write-Host "NOT3METQ Terminal installer" -ForegroundColor Yellow
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js 20 or newer is required. Install it from https://nodejs.org/ and retry." }
-$NodeVersion = (node -p "Number(process.versions.node.split('.')[0])")
-if ([int]$NodeVersion -lt 20) { throw "Node.js 20 or newer is required." }
-if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "npm was not found. Repair Node.js and retry." }
-New-Item -ItemType Directory -Path $Work -Force | Out-Null
-try {
-  Invoke-WebRequest -Uri $RepoZip -OutFile $Zip
-  Expand-Archive -Path $Zip -DestinationPath $Work -Force
-  $Source = Get-ChildItem $Work -Directory | Select-Object -First 1
-  $DownloadedPackage = Join-Path $Source.FullName "terminal-cli"
-  if (-not (Test-Path (Join-Path $DownloadedPackage "package.json"))) { throw "Terminal package missing from downloaded repository." }
-  New-Item -ItemType Directory -Path $Root -Force | Out-Null
-  if (Test-Path $Package) { Remove-Item $Package -Recurse -Force }
-  Copy-Item $DownloadedPackage -Destination $Package -Recurse -Force
-  Push-Location $Package
-  try {
-    npm install --omit=dev
-    if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
-    npm link
-    if ($LASTEXITCODE -ne 0) { throw "npm link failed. Try running PowerShell as your normal user and check npm's global prefix permissions." }
-  } finally { Pop-Location }
-  Write-Host "Installed. Open CMD and run: not3 setup" -ForegroundColor Green
-  Write-Host "Then run: not3"
-} finally {
-  if (Test-Path $Work) { Remove-Item $Work -Recurse -Force }
+$Node = Get-Command node -ErrorAction SilentlyContinue
+if (-not $Node) { throw "Node.js 20 or newer is required. Install it from https://nodejs.org/ and retry." }
+$NodeVersion = [int](node -p "Number(process.versions.node.split('.')[0])")
+if ($NodeVersion -lt 20) { throw "Node.js 20 or newer is required." }
+New-Item -ItemType Directory -Path (Join-Path $Package "bin") -Force | Out-Null
+New-Item -ItemType Directory -Path $Bin -Force | Out-Null
+Invoke-WebRequest -Uri "$Raw/package.json" -OutFile (Join-Path $Package "package.json")
+Invoke-WebRequest -Uri "$Raw/bin/not3.js" -OutFile (Join-Path $Package "bin\not3.js")
+$Shim = Join-Path $Bin "not3.cmd"
+$Cli = Join-Path $Package "bin\not3.js"
+$ShimText = '@echo off' + [Environment]::NewLine + 'node "' + $Cli + '" %*'
+Set-Content -Path $Shim -Encoding ASCII -Value $ShimText
+$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+$PathItems = @()
+if ($UserPath) { $PathItems = $UserPath -split ";" }
+if ($PathItems -notcontains $Bin) {
+  $NewPath = (($PathItems + $Bin) | Where-Object { $_ } | Select-Object -Unique) -join ";"
+  [Environment]::SetEnvironmentVariable("Path", $NewPath, "User")
 }
+if (($env:Path -split ";") -notcontains $Bin) { $env:Path = "$env:Path;$Bin" }
+Write-Host "Installed successfully." -ForegroundColor Green
+Write-Host "Open a NEW CMD window and run: not3 setup"
+Write-Host "Then run: not3"
