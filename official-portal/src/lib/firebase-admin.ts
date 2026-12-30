@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
 
 function getOptionalCredential() {
   const raw = process.env['FIREBASE_SERVICE_ACCOUNT_JSON']?.trim();
