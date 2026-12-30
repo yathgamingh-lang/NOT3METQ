@@ -980,7 +980,7 @@ async function ensureDevicePairingTable() {
 
 export async function createDevicePairing() {
   await ensureDevicePairingTable();
-  const code = 'NOT3-' + randomBytes(4).toString('hex').toUpperCase();
+  const code = 'NOT3-' + randomBytes(6).toString('hex').toUpperCase();
   const pollSecret = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
   try {
