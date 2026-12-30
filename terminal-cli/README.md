@@ -8,13 +8,16 @@ Open PowerShell and run:
 irm https://raw.githubusercontent.com/yathgamingh-lang/NOT3METQ/main/terminal/install.ps1 | iex
 ```
 
-Then open a **new CMD window** and run:
+Open a **new CMD window**:
 
 ```cmd
 not3 setup
+not3 pair
 not3
 ```
 
-Requires Node.js 20+. The Gemini API key is entered with hidden terminal input and stored locally in `%APPDATA%\NOT3METQ\config.json`; on Windows the installer/CLI restricts the config file ACL to the current user. Treat this file as a secret.
+Requires Node.js 20+. `not3 setup` stores the Gemini API key locally in `%APPDATA%\NOT3METQ\config.json`, with hidden terminal input and a current-user Windows ACL. Treat that file as a secret.
 
-Current early release: Gemini prompt interface and a small allow-listed set of Windows commands. Firebase browser pairing, cloud device sessions, and a 10,000-command catalogue are not implemented yet. AI suggestions are never auto-executed.
+`not3 pair` creates a five-minute, single-use pairing code, opens the NOT3METQ Portal, and waits for the signed-in user to confirm the device. The polling secret stays local to the terminal and is never put in the browser URL. Pairing stores the linked Firebase UID locally; it does not yet create a privileged remote command session or sync the Gemini key to the portal.
+
+Current release: Gemini prompt interface, portal account pairing, and a small allow-listed set of Windows commands. AI suggestions are never auto-executed. The full 10,000-command catalogue, remote device session controls, and signed Windows installer are not yet implemented.
