@@ -22,7 +22,7 @@ try {
   if ($Manifest.name -ne "not3metq-terminal") { throw "Downloaded package identity check failed." }
   if ($Manifest.version -notmatch '^\d+\.\d+\.\d+$') { throw "Downloaded package version is invalid." }
   if ($Manifest.version -ne "0.4.3") {
-    throw "Installer expected the reviewed 0.4.2 package, but received $($Manifest.version). Existing installation was not changed."
+    throw "Installer expected the reviewed 0.4.3 package, but received $($Manifest.version). Existing installation was not changed."
   }
 
   & node --check $TempCli
