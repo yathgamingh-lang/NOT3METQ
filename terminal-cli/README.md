@@ -1,4 +1,4 @@
-# NOT3METQ Terminal v0.4.2
+# NOT3METQ Terminal v0.4.3
 
 **Organization:** NOTQSHO  
 **Developer:** Yatharth Shrivastava  
@@ -17,8 +17,9 @@ irm https://raw.githubusercontent.com/yathgamingh-lang/NOT3METQ/main/terminal/in
 Open a **new CMD window**:
 
 ```cmd
-not3 setup
+not3 domain
 not3 pair
+not3 setup
 not3 commands
 not3 status
 not3 doctor
@@ -29,7 +30,7 @@ Requires Node.js 20+. `not3 setup` stores the Gemini API key locally in `%APPDAT
 
 ## Commands and diagnostics
 
-`not3 ask <question>` sends a one-shot prompt to the configured Gemini API. `not3 doctor --network` checks connectivity to the Google API host. The curated diagnostics catalogue includes read-only checks for ports, routes, USB/Bluetooth devices, printers, installed apps, updates, runtimes, BIOS, motherboard, power configuration, processes, disks, services, firewall, Defender, certificates, and startup summaries.
+`not3 domain` checks the official portal API and database readiness before pairing. `not3 ask <question>` sends a one-shot prompt to the configured Gemini API. `not3 doctor --network` checks connectivity to the Google API host. The curated diagnostics catalogue includes read-only checks for ports, routes, USB/Bluetooth devices, printers, installed apps, updates, runtimes, BIOS, motherboard, power configuration, processes, disks, services, firewall, Defender, certificates, and startup summaries.
 
 Run `not3 commands` to list the catalogue, or `not3 run <command>` to execute an allow-listed read-only diagnostic after typing `YES`. Arbitrary shell execution and destructive system commands are disabled. AI suggestions are never auto-executed. The catalogue is curated and is not advertised as 10,000 commands.
 
@@ -41,6 +42,6 @@ The signed-in portal Profile page lists connected terminals and can revoke their
 
 ## Security and release notes
 
-The installer checks package identity, the expected version (0.4.2), and JavaScript syntax before replacing CLI files. It preserves existing local configuration and API-key data. The installer is not digitally signed and does not verify GitHub provenance attestations on the client.
+The installer checks package identity, the expected version (0.4.3), and JavaScript syntax before replacing CLI files. It preserves existing local configuration and API-key data. The installer is not digitally signed and does not verify GitHub provenance attestations on the client.
 
 The GitHub Actions workflow runs Windows CLI syntax/tests/smoke checks, package creation and provenance attestation, PowerShell installer syntax validation, and portal tests/lint/build. The npm package has not been published automatically; install using the official PowerShell installer until a manual npm release is made.
