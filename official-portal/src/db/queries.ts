@@ -26,6 +26,7 @@ export async function getIntegrationConnectionTokens(userUid: string, provider: 
   const { integrationConnections } = await import('./schema.ts');
   const [connection] = await db.select({
     accessTokenCiphertext: integrationConnections.accessTokenCiphertext,
+    refreshTokenCiphertext: integrationConnections.refreshTokenCiphertext,
   }).from(integrationConnections).where(and(
     eq(integrationConnections.userUid, userUid),
     eq(integrationConnections.provider, provider),
