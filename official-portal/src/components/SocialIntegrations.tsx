@@ -60,11 +60,19 @@ export function SocialIntegrations() {
                   Add: {provider.missing.join(', ')}
                 </p>
               )}
+              {provider.configured && (
+                <a
+                  href={`/api/integrations/${provider.provider}/connect`}
+                  className="mt-3 inline-flex items-center rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-2 text-xs font-medium text-[#f5d77a] transition hover:bg-[#d4af37]/20 focus:outline-none focus:ring-2 focus:ring-[#d4af37]"
+                >
+                  Connect account
+                </a>
+              )}
             </div>
           ))}
           <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#a1a1aa]">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
-            {status.note} Credentials present does not mean an account is connected; OAuth callback and provider approval are separate steps.
+            {status.note} Credentials present does not mean an account is connected. Connect opens the provider's authorization page; account access depends on provider approval and the production database migration.
           </p>
         </div>
       )}
