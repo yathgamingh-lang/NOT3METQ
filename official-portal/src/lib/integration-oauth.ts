@@ -11,7 +11,7 @@ const providerEnv = {
 } as const;
 
 const scopes: Record<OAuthProvider, string[]> = {
-  meta: ['public_profile'],
+  meta: ['public_profile', 'pages_show_list', 'pages_read_engagement', 'instagram_basic'],
   x: ['users.read', 'tweet.read', 'offline.access'],
   google: ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/youtube.readonly'],
 };
