@@ -22,7 +22,7 @@ import {
 } from '../lib/validation.ts';
 
 
-export async function getIntegrationConnectionTokens(userUid: string, provider: 'meta' | 'x' | 'google') {
+export async function getIntegrationConnectionTokens(userUid: string, provider: 'meta' | 'x' | 'google' | 'github') {
   const { integrationConnections } = await import('./schema.ts');
   const [connection] = await db.select({
     accessTokenCiphertext: integrationConnections.accessTokenCiphertext,
@@ -37,7 +37,7 @@ export async function getIntegrationConnectionTokens(userUid: string, provider: 
 
 export async function updateIntegrationConnectionTokens(params: {
   userUid: string;
-  provider: 'meta' | 'x' | 'google';
+  provider: 'meta' | 'x' | 'google' | 'github';
   accessTokenCiphertext: string;
   refreshTokenCiphertext: string | null;
   expiresAt: Date | null;
@@ -54,7 +54,7 @@ export async function updateIntegrationConnectionTokens(params: {
   ));
 }
 
-export async function deleteIntegrationConnection(userUid: string, provider: 'meta' | 'x' | 'google') {
+export async function deleteIntegrationConnection(userUid: string, provider: 'meta' | 'x' | 'google' | 'github') {
   const { integrationConnections } = await import('./schema.ts');
   const [deleted] = await db.delete(integrationConnections)
     .where(and(
@@ -79,7 +79,7 @@ export async function getIntegrationConnections(userUid: string) {
 export async function createIntegrationOAuthState(params: {
   stateHash: string;
   userUid: string;
-  provider: 'meta' | 'x' | 'google';
+  provider: 'meta' | 'x' | 'google' | 'github';
   codeVerifierCiphertext: string | null;
   expiresAt: Date;
 }) {
@@ -87,7 +87,7 @@ export async function createIntegrationOAuthState(params: {
   await db.insert(integrationOAuthStates).values(params);
 }
 
-export async function consumeIntegrationOAuthState(stateHash: string, provider: 'meta' | 'x' | 'google') {
+export async function consumeIntegrationOAuthState(stateHash: string, provider: 'meta' | 'x' | 'google' | 'github') {
   const { integrationOAuthStates } = await import('./schema.ts');
   const now = new Date();
   const [state] = await db.update(integrationOAuthStates)
@@ -108,7 +108,7 @@ export async function consumeIntegrationOAuthState(stateHash: string, provider: 
 
 export async function upsertIntegrationConnection(params: {
   userUid: string;
-  provider: 'meta' | 'x' | 'google';
+  provider: 'meta' | 'x' | 'google' | 'github';
   providerAccountId: string | null;
   accountLabel: string | null;
   accessTokenCiphertext: string;
