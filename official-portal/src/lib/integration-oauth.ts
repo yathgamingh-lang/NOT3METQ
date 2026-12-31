@@ -131,7 +131,9 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
       const linkedInstagram = pageData.find((page) => page['instagram_business_account']);
       const instagram = linkedInstagram?.['instagram_business_account'] as Record<string, unknown> | undefined;
       const username = typeof instagram?.['username'] === 'string' ? instagram['username'] : null;
+      const instagramId = typeof instagram?.['id'] === 'string' ? instagram['id'] : null;
       const pageName = typeof linkedInstagram?.['name'] === 'string' ? linkedInstagram['name'] : null;
+      if (instagramId) accountId = instagramId;
       label = username ? `Instagram @${username}${pageName ? ` · ${pageName}` : ''}` : facebookName;
     } catch {
       label = facebookName;
@@ -145,6 +147,22 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
     const profile = await jsonRequest('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } });
     accountId = typeof profile['sub'] === 'string' ? profile['sub'] : null;
     label = typeof profile['email'] === 'string' ? profile['email'] : null;
+    try {
+      const channelResponse = await jsonRequest('https://youtube.googleapis.com/youtube/v3/channels?part=snippet&mine=true', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const channels = Array.isArray(channelResponse['items'])
+        ? channelResponse['items'] as Array<Record<string, unknown>>
+        : [];
+      const channel = channels[0];
+      const snippet = channel?.['snippet'] as Record<string, unknown> | undefined;
+      const channelId = typeof channel?.['id'] === 'string' ? channel['id'] : null;
+      const channelTitle = typeof snippet?.['title'] === 'string' ? snippet['title'] : null;
+      if (channelId) accountId = channelId;
+      if (channelTitle) label = `YouTube: ${channelTitle}`;
+    } catch {
+      // Keep the Google profile label when YouTube channel access is unavailable.
+    }
   }
 
   const expiresIn = typeof token['expires_in'] === 'number' ? token['expires_in'] : null;
