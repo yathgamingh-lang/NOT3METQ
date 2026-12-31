@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { createIntegrationOAuthState, consumeIntegrationOAuthState, upsertIntegrationConnection } from '../db/queries.ts';
 import { encryptIntegrationToken, decryptIntegrationToken } from './integration-token-crypto.ts';
 
@@ -32,7 +32,7 @@ function b64url(value: Buffer): string {
 }
 
 function hash(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
+  return createHmac('sha256', required('INTEGRATION_STATE_SECRET')).update(value).digest('hex');
 }
 
 function authEndpoint(provider: OAuthProvider): string {
