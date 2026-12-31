@@ -27,11 +27,31 @@ export async function getIntegrationConnectionTokens(userUid: string, provider: 
   const [connection] = await db.select({
     accessTokenCiphertext: integrationConnections.accessTokenCiphertext,
     refreshTokenCiphertext: integrationConnections.refreshTokenCiphertext,
+    expiresAt: integrationConnections.expiresAt,
   }).from(integrationConnections).where(and(
     eq(integrationConnections.userUid, userUid),
     eq(integrationConnections.provider, provider),
   )).limit(1);
   return connection ?? null;
+}
+
+export async function updateIntegrationConnectionTokens(params: {
+  userUid: string;
+  provider: 'meta' | 'x' | 'google';
+  accessTokenCiphertext: string;
+  refreshTokenCiphertext: string | null;
+  expiresAt: Date | null;
+}) {
+  const { integrationConnections } = await import('./schema.ts');
+  await db.update(integrationConnections).set({
+    accessTokenCiphertext: params.accessTokenCiphertext,
+    refreshTokenCiphertext: params.refreshTokenCiphertext,
+    expiresAt: params.expiresAt,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(integrationConnections.userUid, params.userUid),
+    eq(integrationConnections.provider, params.provider),
+  ));
 }
 
 export async function deleteIntegrationConnection(userUid: string, provider: 'meta' | 'x' | 'google') {
