@@ -176,6 +176,7 @@ export async function revokeConnectedDeviceApi(id: number): Promise<void> {
 export async function fetchIntegrationStatusApi(): Promise<{
   sharedSecurityReady: boolean;
   providers: Array<{ provider: string; configured: boolean; missing: string[]; status: string }>;
+  connections: Array<{ provider: string; accountLabel: string | null; scopes: string; expiresAt: string | null; updatedAt: string }>;
   note: string;
 }> {
   const res = await authFetch('/api/integrations/status');
