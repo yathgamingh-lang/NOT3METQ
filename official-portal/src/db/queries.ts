@@ -1024,53 +1024,68 @@ export async function approveDevicePairing(code: string, uid: string) {
 export async function pollDevicePairing(code: string, pollSecret: string) {
   try {
     await ensureDevicePairingTable();
-    const rows = await db
-      .select({
-        id: devicePairings.id,
-        status: devicePairings.status,
-        approvedUid: devicePairings.approvedUid,
-        expiresAt: devicePairings.expiresAt,
-        consumedAt: devicePairings.consumedAt,
-      })
-      .from(devicePairings)
-      .where(and(
-        eq(devicePairings.codeHash, hashPairingValue(code)),
-        eq(devicePairings.pollSecretHash, hashPairingValue(pollSecret)),
-      ))
-      .limit(1);
-    const pairing = rows[0];
-    if (!pairing || pairing.expiresAt.getTime() <= Date.now() || pairing.consumedAt) {
-      return { status: 'expired' as const };
-    }
-    if (pairing.status !== 'approved' || !pairing.approvedUid) {
-      return { status: 'pending' as const };
-    }
-    const [consumed] = await db.update(devicePairings)
-      .set({ consumedAt: new Date(), status: 'consumed' })
-      .where(and(eq(devicePairings.id, pairing.id), eq(devicePairings.status, 'approved'), isNull(devicePairings.consumedAt)))
-      .returning({ id: devicePairings.id });
-    if (!consumed) return { status: 'expired' as const };
-    const deviceToken = randomBytes(32).toString('base64url');
-    const owner = await db.select({ id: users.id }).from(users).where(eq(users.uid, pairing.approvedUid)).limit(1);
-    if (!owner[0]) throw new Error('Paired account was not found.');
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS connected_devices (
-      id SERIAL PRIMARY KEY,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      device_name TEXT NOT NULL,
-      platform TEXT NOT NULL,
-      token_hash TEXT NOT NULL UNIQUE,
-      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-      last_seen_at TIMESTAMP NOT NULL DEFAULT NOW(),
-      revoked_at TIMESTAMP
-    )`);
-    await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_connected_devices_user_id ON connected_devices (user_id)`);
-    await db.insert(connectedDevices).values({
-      userId: owner[0].id,
-      deviceName: 'NOT3METQ Terminal',
-      platform: 'CLI',
-      tokenHash: hashPairingValue(deviceToken),
+    return await db.transaction(async (tx) => {
+      const rows = await tx
+        .select({
+          id: devicePairings.id,
+          status: devicePairings.status,
+          approvedUid: devicePairings.approvedUid,
+          expiresAt: devicePairings.expiresAt,
+          consumedAt: devicePairings.consumedAt,
+        })
+        .from(devicePairings)
+        .where(and(
+          eq(devicePairings.codeHash, hashPairingValue(code)),
+          eq(devicePairings.pollSecretHash, hashPairingValue(pollSecret)),
+        ))
+        .limit(1);
+      const pairing = rows[0];
+      if (!pairing || pairing.expiresAt.getTime() <= Date.now() || pairing.consumedAt) {
+        return { status: 'expired' as const };
+      }
+      if (pairing.status !== 'approved' || !pairing.approvedUid) {
+        return { status: 'pending' as const };
+      }
+
+      const owner = await tx.select({ id: users.id })
+        .from(users)
+        .where(eq(users.uid, pairing.approvedUid))
+        .limit(1);
+      if (!owner[0]) throw new Error('Paired account was not found.');
+
+      await tx.execute(sql`CREATE TABLE IF NOT EXISTS connected_devices (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        device_name TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        last_seen_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        revoked_at TIMESTAMP
+      )`);
+      await tx.execute(sql`CREATE INDEX IF NOT EXISTS idx_connected_devices_user_id ON connected_devices (user_id)`);
+
+      const deviceToken = randomBytes(32).toString('base64url');
+      await tx.insert(connectedDevices).values({
+        userId: owner[0].id,
+        deviceName: 'NOT3METQ Terminal',
+        platform: 'CLI',
+        tokenHash: hashPairingValue(deviceToken),
+      });
+
+      const [consumed] = await tx.update(devicePairings)
+        .set({ consumedAt: new Date(), status: 'consumed' })
+        .where(and(
+          eq(devicePairings.id, pairing.id),
+          eq(devicePairings.status, 'approved'),
+          isNull(devicePairings.consumedAt),
+          gt(devicePairings.expiresAt, new Date()),
+        ))
+        .returning({ id: devicePairings.id });
+      if (!consumed) throw new Error('Pairing approval was already consumed or expired.');
+
+      return { status: 'approved' as const, uid: pairing.approvedUid, deviceToken };
     });
-    return { status: 'approved' as const, uid: pairing.approvedUid, deviceToken };
   } catch (error) {
     wrapDbError('Failed to poll device pairing', error);
   }
