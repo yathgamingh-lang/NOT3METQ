@@ -21,8 +21,8 @@ try {
   $Manifest = Get-Content -Raw -Path $TempPackage | ConvertFrom-Json
   if ($Manifest.name -ne "not3metq-terminal") { throw "Downloaded package identity check failed." }
   if ($Manifest.version -notmatch '^\d+\.\d+\.\d+$') { throw "Downloaded package version is invalid." }
-  if ($Manifest.version -ne "0.4.3") {
-    throw "Installer expected the reviewed 0.4.3 package, but received $($Manifest.version). Existing installation was not changed."
+  if ($Manifest.version -ne "0.4.4") {
+    throw "Installer expected the reviewed 0.4.4 package, but received $($Manifest.version). Existing installation was not changed."
   }
 
   & node --check $TempCli
