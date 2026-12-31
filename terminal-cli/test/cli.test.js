@@ -16,8 +16,10 @@ test('version command reports the current release', () => {
 test('help command lists core commands', () => {
   const r = run('help');
   assert.equal(r.status, 0);
-  for (const name of ['setup','pair','unpair','ask','commands','status','doctor','update']) assert.match(r.stdout, new RegExp('not3 .*'+name));
+  for (const name of ['domain','setup','pair','unpair','ask','commands','status','doctor','update']) assert.match(r.stdout, new RegExp('not3 .*'+name));
 });
+
+test('domain command is available without credentials', () => { const r = run('help'); assert.equal(r.status, 0); assert.match(r.stdout, /not3 domain/); });
 
 test('safe command catalogue is discoverable and contains diagnostics', () => {
   const r = run('commands');
