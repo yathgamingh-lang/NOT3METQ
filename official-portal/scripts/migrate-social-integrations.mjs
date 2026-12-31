@@ -1,9 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import pg from 'pg';
-
-const { Pool } = pg;
+import { Pool } from 'pg';
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationPath = resolve(here, '../src/db/migrations/0002_social_integrations.sql');
 const connectionString = process.env.DATABASE_URL?.trim();
