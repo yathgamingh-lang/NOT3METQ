@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { mkdir, readFile, writeFile, chmod } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
-const VERSION='0.4.3';
+const VERSION='0.4.4';
 const DIR=join(process.env.APPDATA||join(homedir(),'.config'),'NOT3METQ');
 const FILE=join(DIR,'config.json');
 const rl=createInterface({input:stdin,output:stdout});
