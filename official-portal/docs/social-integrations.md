@@ -1,66 +1,64 @@
 # NOT3METQ Social Integrations
 
-This document defines the provider configuration contract. OAuth credentials must be stored only as Vercel/Render server-side environment variables. Never put provider secrets in Vite-prefixed variables, browser code, Git, issue comments, or chat.
+This document defines the provider configuration contract. OAuth credentials must be stored only as server-side environment variables in Vercel or Render. Never put provider secrets in Vite-prefixed variables, browser code, Git, issue comments, or chat.
 
 ## Providers and callback URLs
 
-Use the production portal origin `https://not3metq-official-portal.vercel.app`.
+Primary production portal: https://not3metq-official-portal.vercel.app
 
-| Provider | OAuth callback URL | Required provider credentials |
-| --- | --- | --- |
-| Meta (Facebook + Instagram) | `https://not3metq-official-portal.vercel.app/api/integrations/meta/callback` | Meta App ID and App Secret |
-| X | `https://not3metq-official-portal.vercel.app/api/integrations/x/callback` | X OAuth 2.0 Client ID and Client Secret (if confidential client) |
-| Google / YouTube | `https://not3metq-official-portal.vercel.app/api/integrations/google/callback` | Google OAuth Client ID and Client Secret |
+| Provider | Vercel production callback | Render fallback callback | Required provider credentials |
+| --- | --- | --- | --- |
+| Meta (Facebook + Instagram) | https://not3metq-official-portal.vercel.app/api/integrations/meta/callback | https://not3metq-official-portal.onrender.com/api/integrations/meta/callback | Meta App ID and App Secret |
+| X | https://not3metq-official-portal.vercel.app/api/integrations/x/callback | https://not3metq-official-portal.onrender.com/api/integrations/x/callback | X OAuth 2.0 Client ID and Client Secret (if confidential client) |
+| Google / YouTube | https://not3metq-official-portal.vercel.app/api/integrations/google/callback | https://not3metq-official-portal.onrender.com/api/integrations/google/callback | Google OAuth Client ID and Client Secret |
 
-Register the exact callback URL in each provider console. Local development callbacks should use a separate OAuth app or separately registered redirect URI.
+Register the exact callback URL for the host you intend to use in each provider's app configuration. If both hosts should support OAuth, register both callback URLs. Local development callbacks should use a separate OAuth app or separately registered redirect URI.
 
 ## Server environment variable names
 
-Add these only in the hosting provider's server-side Environment Variables panel:
+Add provider credentials only in the hosting provider's server-side Environment Variables panel.
 
-```dotenv
-INTEGRATION_STATE_SECRET=
-INTEGRATION_TOKEN_ENCRYPTION_KEY=
+    INTEGRATION_STATE_SECRET=
+    INTEGRATION_TOKEN_ENCRYPTION_KEY=
 
-META_CLIENT_ID=
-META_CLIENT_SECRET=
-META_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/meta/callback
+    META_CLIENT_ID=
+    META_CLIENT_SECRET=
+    META_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/meta/callback
 
-X_CLIENT_ID=
-X_CLIENT_SECRET=
-X_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/x/callback
+    X_CLIENT_ID=
+    X_CLIENT_SECRET=
+    X_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/x/callback
 
-GOOGLE_OAUTH_CLIENT_ID=
-GOOGLE_OAUTH_CLIENT_SECRET=
-GOOGLE_OAUTH_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/google/callback
-```
+    GOOGLE_OAUTH_CLIENT_ID=
+    GOOGLE_OAUTH_CLIENT_SECRET=
+    GOOGLE_OAUTH_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/google/callback
 
-Generate independent high-entropy secrets for state signing and token encryption. The token encryption key must be 32 bytes, base64 encoded. Do not reuse Firebase credentials or Gemini API keys.
+For Render, set the same provider credential names but use the Render callback URI values from the table above. The Vercel and Render shared encryption/state secrets have been generated and stored independently in their respective hosting environments. Do not copy those secret values into Git, issue comments, or chat.
 
-For a PowerShell-generated key, use:
+For a fresh environment, generate independent high-entropy values for state signing and token encryption. The token encryption key must be 32 bytes, base64 encoded. Do not reuse Firebase credentials or Gemini API keys.
 
-```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-```
+PowerShell command to generate one random 32-byte base64 value:
 
-For the state secret, generate a separate random value with at least 32 bytes of entropy:
+    [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 
-```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-```
+Run it twice to generate independent values. Paste each value directly into the hosting provider's secret environment-variable field. The status endpoint checks only whether each value has an acceptable format; it never returns the values.
 
-Paste the two generated values directly into the hosting provider's environment-variable fields. Do not commit them to this repository. The status endpoint checks only whether each value has an acceptable format; it never returns the values.
+## Where to add provider credentials
 
+- Vercel: open the NOT3METQ Vercel project → Settings → Environment Variables. Add relevant provider keys to Production (and Preview/Development only if those environments will be used).
+- Render fallback: open the NOT3METQ Render service → Environment. Add the same provider keys, with the Render callback URI values.
+
+Only the provider-owned app ID/client ID and app secret/client secret are still missing. Do not send them in chat; enter them directly into the hosting dashboard.
 
 ## Requested permissions
 
 - Meta: request only the minimum permissions needed for the approved use case. Instagram account type, Meta app mode, business/page association, and app review can limit availability.
 - X: request least-privilege OAuth 2.0 scopes; write/post scopes require explicit user consent and applicable X API access.
-- Google/YouTube: begin with read-only YouTube scope. Request write scopes separately only if a clearly defined feature requires them.
+- Google/YouTube: current scope is read-only YouTube access. Request write scopes separately only if a clearly defined feature requires them.
 
 ## Database migration
 
-Before enabling OAuth routes, apply `src/db/migrations/0002_social_integrations.sql` to the portal PostgreSQL database. The migration creates per-user provider connection storage and one-time OAuth state storage. Do not mark a provider active until the callback has been validated and tokens have been encrypted with the configured 32-byte key.
+The portal includes a transactional migration runner. The maintainer reported that migration 0002_social_integrations.sql completed successfully. Before re-running it, inspect the migration history and production database state. Do not use Drizzle push against production without reviewing the proposed SQL and taking a backup.
 
 ## Security and rollout checklist
 
@@ -70,40 +68,38 @@ Before enabling OAuth routes, apply `src/db/migrations/0002_social_integrations.
 - Support disconnect/revocation and token refresh.
 - Require explicit user confirmation before publishing, posting, or changing account content.
 - Display a provider as connected only after the callback succeeds and a server-side connection record is stored.
-- Complete provider app verification/review and test with accounts authorised by the provider.
+- Complete provider app verification/review and authorize only accounts permitted by the provider's terms.
 
-## Current status
+## Current implementation and deployment status
 
-The server-side OAuth routes, state validation, encrypted token persistence, connection status UI, refresh/revoke controls, and unauthenticated-route tests are implemented in source. They are **not yet production-verified**: production secrets, migration 0002, provider app approvals, and real account authorization must be completed first. The UI marks an account connected only after a successful callback stores its encrypted token record.
+The server-side OAuth routes, state validation, encrypted token persistence, connection status UI, refresh/revoke controls, and route-level tests are implemented in source. Independent OAuth state-signing and token-encryption secrets are now stored in Vercel and Render. The production database migration was reported successful by the maintainer.
 
+The integrations are not yet connected to real accounts: provider app IDs/client IDs and app secrets/client secrets have not been configured, provider approvals may be required, and no real account authorization has been completed. The UI marks an account connected only after the callback succeeds and an encrypted server-side connection record is stored.
 
 ## Implemented OAuth flow and current limitations
 
-The portal now has authenticated connect routes:
+The portal has authenticated connect routes:
 
-- `GET /api/integrations/meta/connect`
-- `GET /api/integrations/x/connect`
-- `GET /api/integrations/google/connect`
+- GET /api/integrations/meta/connect
+- GET /api/integrations/x/connect
+- GET /api/integrations/google/connect
 
 The matching callback routes are the redirect URIs listed above. OAuth state is random, hashed before storage, expires after ten minutes, and is consumed once. X and Google use PKCE. Access and refresh tokens are encrypted server-side with AES-256-GCM before storage. The authenticated status endpoint returns provider labels and connection metadata only; it never returns token ciphertext or plaintext.
 
-Before enabling this in production, apply `src/db/migrations/0002_social_integrations.sql` to the production database. Do not use Drizzle push against production without reviewing the proposed SQL and taking a backup.
-
 Important limitations:
-- Meta app review and business/page eligibility may be required for Instagram-related scopes. The current flow obtains a Meta user authorization; it does not yet enumerate or publish to Instagram accounts.
-- X and Google access tokens can be refreshed using the encrypted refresh grant; the account panel exposes a manual refresh action. Meta long-lived tokens require provider-specific reauthorization and are not automatically refreshed. The portal's Disconnect control asks the provider to revoke the stored refresh grant where available (otherwise the access token) before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
-- No posting, publishing, messaging, or account-management actions are enabled. OAuth authorization alone does not grant every provider permission.
-- ChatGPT consumer-account login is not part of this OAuth flow. An OpenAI API integration is separate and uses its own API credentials.
 
+- Meta app review and business/page eligibility may be required for Instagram-related scopes. The current flow obtains a Meta user authorization and attempts to find a linked Instagram business account; it does not publish to Instagram or Facebook Pages.
+- X and Google access tokens can be refreshed using the encrypted refresh grant; the account panel exposes a manual refresh action. Meta long-lived tokens require provider-specific reauthorization and are not automatically refreshed. The portal's Disconnect control asks the provider to revoke the stored grant before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
+- No posting, publishing, messaging, or account-management actions are enabled. OAuth authorization alone does not grant every provider permission.
+- ChatGPT consumer-account login is not part of this OAuth flow. An OpenAI API integration is separate and is not currently configured.
+- GitHub support in the terminal is public repository search only; it is not GitHub account OAuth or private-repository access. Chrome has no extension/account integration in this release. Google AI Studio is accessed through the Gemini API key in the terminal, not through control of the AI Studio website.
 
 ### Apply the production database migration
 
-The portal includes a transactional migration runner. From `official-portal/`, with the production database URL supplied only through your shell environment:
+From official-portal/, with the production database URL supplied only through your shell environment:
 
-```powershell
-$env:DATABASE_URL = "YOUR_DATABASE_URL"
-npm run db:migrate:social
-Remove-Item Env:DATABASE_URL
-```
+    $env:DATABASE_URL = "YOUR_DATABASE_URL"
+    npm run db:migrate:social
+    Remove-Item Env:DATABASE_URL
 
-The runner applies only `src/db/migrations/0002_social_integrations.sql` in a transaction and rolls back on failure. Do not paste the database URL into chat, source files, or commits. After the command succeeds, verify the portal's readiness endpoint and then test OAuth with an approved provider app.
+The runner applies only 0002_social_integrations.sql in a transaction and rolls back on failure. Do not paste the database URL into chat, source files, or commits.
