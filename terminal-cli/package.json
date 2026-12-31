@@ -21,7 +21,6 @@
   "bugs": {
     "url": "https://github.com/yathgamingh-lang/NOT3METQ/issues"
   },
-  "license": "MIT",
   "files": [
     "bin/",
     "README.md"
