@@ -9,6 +9,7 @@ import {
   revokeConnectedDeviceApi,
 } from '../lib/api.ts';
 import type { ConnectedDevice, PortalNotification, PortalUser } from '../types/portal.ts';
+import { SocialIntegrations } from './SocialIntegrations.tsx';
 
 interface ProfileViewProps {
   user: PortalUser;
@@ -240,6 +241,9 @@ export function ProfileView({
           </div>
         </section>
       )}
+
+      {/* Provider OAuth configuration */}
+      <SocialIntegrations />
 
       {/* Connected terminal devices */}
       <section className="glass-surface rounded-2xl p-6 sm:p-8">
