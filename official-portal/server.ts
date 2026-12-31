@@ -195,6 +195,23 @@ export function createApp() {
     }
   });
 
+  app.post('/api/integrations/:provider/refresh', requireAuth, async (req: AuthRequest, res) => {
+    const provider = req.params['provider'];
+    if (!['meta', 'x', 'google'].includes(provider ?? '') || !req.dbUser) {
+      res.status(400).json({ error: 'Invalid integration provider.' });
+      return;
+    }
+    try {
+      const { refreshOAuthConnection } = await import('./src/lib/integration-oauth.ts');
+      const refreshed = await refreshOAuthConnection(req.dbUser.uid, provider as 'meta' | 'x' | 'google');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ refreshed });
+    } catch (error) {
+      console.error('Integration token refresh failed:', error);
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to refresh provider authorization.' });
+    }
+  });
+
   // Short-lived terminal pairing. The poll secret is never placed in the browser URL.
   app.post('/api/device-pairings', async (_req, res) => {
     try {
