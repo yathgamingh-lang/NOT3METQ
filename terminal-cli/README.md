@@ -1,14 +1,20 @@
-# NOT3METQ Terminal v0.4.4
+# NOT3METQ Terminal v0.4.5
 
 **Organization:** NOTQSHO  
 **Developer:** Yatharth Shrivastava  
-**Assistant identity:** NOT3METQ AI  
+**Assistant identity:** NOT3METQ AI
 
 The terminal currently uses the Google Gemini API as its configured AI backend. NOT3METQ AI is the product identity; the underlying model/provider is not represented as the developer or organization.
 
 ## Windows install
 
-Open PowerShell and run:
+Install the published npm package:
+
+```cmd
+npm install -g not3metq-terminal@0.4.5
+```
+
+Or use the reviewed PowerShell installer:
 
 ```powershell
 irm https://raw.githubusercontent.com/yathgamingh-lang/NOT3METQ/main/terminal/install.ps1 | iex
@@ -51,6 +57,6 @@ The signed-in portal Profile page lists connected terminals and can revoke their
 
 ## Security and release notes
 
-The installer checks package identity, the expected version (0.4.4), and JavaScript syntax before replacing CLI files. It preserves existing local configuration and API-key data. The installer is not digitally signed and does not verify GitHub provenance attestations on the client.
+The installer checks package identity, the expected version (0.4.5), and JavaScript syntax before replacing CLI files. It preserves existing local configuration and API-key data. The installer is not digitally signed and does not verify GitHub provenance attestations on the client.
 
-The GitHub Actions workflow runs Windows CLI syntax/tests/smoke checks, package creation and provenance attestation, PowerShell installer syntax validation, and portal tests/lint/build. The npm package is published manually by the maintainer; GitHub Actions does not publish to npm. Publish a new version only after reviewing the release and running the test suite.
+The GitHub Actions CI workflow runs Windows CLI syntax/tests/smoke checks, package creation, PowerShell installer syntax validation, and portal tests/lint/build. The separate npm publishing workflow uses npm Trusted Publishing with GitHub OIDC and provenance; it can be run manually by the maintainer or triggered by a matching release tag. It skips a version that is already present on npm.
