@@ -78,6 +78,7 @@ async function showStatus(){
   console.log('Config: '+configState);
   console.log('Gemini key: '+(typeof c.geminiApiKey==='string'&&c.geminiApiKey.trim()?'configured (hidden)':'not configured'));
   console.log('Portal pairing: '+(c.pairedUid?'linked':'not linked'));
+  if(c.deviceToken){try{const check=await fetch('https://not3metq-official-portal.vercel.app/api/device/session',{method:'POST',headers:{'x-not3-device-token':c.deviceToken},signal:AbortSignal.timeout(10000)});console.log('Device credential: '+(check.ok?'active':'revoked or unavailable'));}catch{console.log('Device credential: could not verify (offline)');}}
   console.log('API key is stored locally and is not sent to the portal.\n');
 }
 async function doctor(){
