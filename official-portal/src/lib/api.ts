@@ -188,3 +188,9 @@ export async function disconnectIntegrationApi(provider: string): Promise<void> 
   await parseJsonOrThrow(res);
 }
 
+
+export async function refreshIntegrationApi(provider: string): Promise<void> {
+  const res = await authFetch(`/api/integrations/${encodeURIComponent(provider)}/refresh`, { method: 'POST' });
+  await parseJsonOrThrow(res);
+}
+
