@@ -96,14 +96,9 @@ export async function upsertIntegrationConnection(params: {
   expiresAt: Date | null;
 }) {
   const { integrationConnections } = await import('./schema.ts');
-  const existing = await db.select({ id: integrationConnections.id })
-    .from(integrationConnections)
-    .where(and(
-      eq(integrationConnections.userUid, params.userUid),
-      eq(integrationConnections.provider, params.provider),
-    )).limit(1);
-  if (existing[0]) {
-    await db.update(integrationConnections).set({
+  await db.insert(integrationConnections).values(params).onConflictDoUpdate({
+    target: [integrationConnections.userUid, integrationConnections.provider],
+    set: {
       providerAccountId: params.providerAccountId,
       accountLabel: params.accountLabel,
       accessTokenCiphertext: params.accessTokenCiphertext,
@@ -111,10 +106,8 @@ export async function upsertIntegrationConnection(params: {
       scopes: params.scopes,
       expiresAt: params.expiresAt,
       updatedAt: new Date(),
-    }).where(eq(integrationConnections.id, existing[0].id));
-  } else {
-    await db.insert(integrationConnections).values(params);
-  }
+    },
+  });
 }
 
 export type DbUser = typeof users.$inferSelect;
