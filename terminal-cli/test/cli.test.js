@@ -22,7 +22,7 @@ test('help command lists core commands', () => {
 test('safe command catalogue is discoverable and contains diagnostics', () => {
   const r = run('commands');
   assert.equal(r.status, 0);
-  for (const name of ['hostname','whoami','ipconfigall','tasklist','netstat','services','firewall','defender','netadapters']) assert.match(r.stdout, new RegExp('^'+name+'\\s', 'm'));
+  for (const name of ['hostname','whoami','ipconfigall','tasklist','netstat','services','firewall','defender','netadapters','ports','routes','batterystatus','bluetooth','usb','printers','apps','hotfixes','timezone','locale','dotnet','nodeinfo','npmversion','gitversion','pythonversion','javaVersion','diskusage','volumes','computer','bios','motherboard','startupitems','powerplan','processports']) assert.match(r.stdout, new RegExp('^'+name+'\\s', 'm'));
 });
 
 test('arbitrary shell command is rejected', () => {
@@ -41,3 +41,5 @@ test('one-shot ask without a prompt returns usage instead of entering interactiv
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /Usage: not3 ask/);
 });
+
+test('expanded developer diagnostics are present as distinct handlers', async () => { const source = await readFile(cli, 'utf8'); for (const name of ['ports','usb','printers','hotfixes','dotnet','gitversion','bios','powerplan']) assert.match(source, new RegExp(name+":")); });
