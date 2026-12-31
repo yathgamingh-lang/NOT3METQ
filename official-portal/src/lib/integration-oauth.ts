@@ -1,0 +1,148 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { createIntegrationOAuthState, consumeIntegrationOAuthState, upsertIntegrationConnection } from '../db/queries.ts';
+import { encryptIntegrationToken, decryptIntegrationToken } from './integration-token-crypto.ts';
+
+export type OAuthProvider = 'meta' | 'x' | 'google';
+
+const providerEnv = {
+  meta: { id: 'META_CLIENT_ID', secret: 'META_CLIENT_SECRET', redirect: 'META_REDIRECT_URI' },
+  x: { id: 'X_CLIENT_ID', secret: 'X_CLIENT_SECRET', redirect: 'X_REDIRECT_URI' },
+  google: { id: 'GOOGLE_OAUTH_CLIENT_ID', secret: 'GOOGLE_OAUTH_CLIENT_SECRET', redirect: 'GOOGLE_OAUTH_REDIRECT_URI' },
+} as const;
+
+const scopes: Record<OAuthProvider, string[]> = {
+  meta: ['public_profile'],
+  x: ['users.read', 'tweet.read', 'offline.access'],
+  google: ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/youtube.readonly'],
+};
+
+function required(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Missing server configuration: ${name}`);
+  return value;
+}
+
+function config(provider: OAuthProvider) {
+  const names = providerEnv[provider];
+  return { clientId: required(names.id), clientSecret: required(names.secret), redirectUri: required(names.redirect) };
+}
+
+function b64url(value: Buffer): string {
+  return value.toString('base64url');
+}
+
+function hash(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+function authEndpoint(provider: OAuthProvider): string {
+  if (provider === 'meta') return 'https://www.facebook.com/v23.0/dialog/oauth';
+  if (provider === 'x') return 'https://twitter.com/i/oauth2/authorize';
+  return 'https://accounts.google.com/o/oauth2/v2/auth';
+}
+
+export async function beginOAuth(provider: OAuthProvider, userUid: string): Promise<string> {
+  const cfg = config(provider);
+  const state = b64url(randomBytes(32));
+  const verifier = b64url(randomBytes(48));
+  const challenge = b64url(createHash('sha256').update(verifier).digest());
+  await createIntegrationOAuthState({
+    stateHash: hash(state),
+    userUid,
+    provider,
+    codeVerifierCiphertext: encryptIntegrationToken(verifier),
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+  });
+  const url = new URL(authEndpoint(provider));
+  url.searchParams.set('client_id', cfg.clientId);
+  url.searchParams.set('redirect_uri', cfg.redirectUri);
+  url.searchParams.set('response_type', 'code');
+  url.searchParams.set('scope', scopes[provider].join(provider === 'meta' ? ',' : ' '));
+  url.searchParams.set('state', state);
+  if (provider !== 'meta') {
+    url.searchParams.set('code_challenge', challenge);
+    url.searchParams.set('code_challenge_method', 'S256');
+  }
+  if (provider === 'google') {
+    url.searchParams.set('access_type', 'offline');
+    url.searchParams.set('prompt', 'consent');
+    url.searchParams.set('include_granted_scopes', 'true');
+  }
+  return url.toString();
+}
+
+async function jsonRequest(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
+  const response = await fetch(url, init);
+  const body = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) throw new Error('OAuth provider request failed.');
+  return body;
+}
+
+export async function finishOAuth(provider: OAuthProvider, state: string, code: string): Promise<void> {
+  if (!state || !code || state.length > 512 || code.length > 4096) throw new Error('Invalid OAuth callback parameters.');
+  const saved = await consumeIntegrationOAuthState(hash(state), provider);
+  if (!saved?.codeVerifierCiphertext) throw new Error('OAuth state is invalid, expired, or already used.');
+  const verifier = decryptIntegrationToken(saved.codeVerifierCiphertext);
+  const cfg = config(provider);
+
+  let token: Record<string, unknown>;
+  if (provider === 'meta') {
+    const tokenUrl = new URL('https://graph.facebook.com/v23.0/oauth/access_token');
+    tokenUrl.searchParams.set('client_id', cfg.clientId);
+    tokenUrl.searchParams.set('client_secret', cfg.clientSecret);
+    tokenUrl.searchParams.set('redirect_uri', cfg.redirectUri);
+    tokenUrl.searchParams.set('code', code);
+    token = await jsonRequest(tokenUrl.toString());
+  } else {
+    const endpoint = provider === 'x' ? 'https://api.twitter.com/2/oauth2/token' : 'https://oauth2.googleapis.com/token';
+    const body = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: cfg.redirectUri,
+      code_verifier: verifier,
+      client_id: cfg.clientId,
+    });
+    if (provider === 'google') body.set('client_secret', cfg.clientSecret);
+    const auth = provider === 'x'
+      ? `Basic ${Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString('base64')}`
+      : undefined;
+    token = await jsonRequest(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(auth ? { Authorization: auth } : {}) },
+      body,
+    });
+  }
+
+  const accessToken = typeof token['access_token'] === 'string' ? token['access_token'] : '';
+  if (!accessToken) throw new Error('OAuth provider did not return an access token.');
+  let accountId: string | null = null;
+  let label: string | null = null;
+  if (provider === 'meta') {
+    const profile = await jsonRequest(`https://graph.facebook.com/me?fields=id,name&access_token=${encodeURIComponent(accessToken)}`);
+    accountId = typeof profile['id'] === 'string' ? profile['id'] : null;
+    label = typeof profile['name'] === 'string' ? profile['name'] : null;
+  } else if (provider === 'x') {
+    const profile = await jsonRequest('https://api.twitter.com/2/users/me', { headers: { Authorization: `Bearer ${accessToken}` } });
+    const data = profile['data'] as Record<string, unknown> | undefined;
+    accountId = typeof data?.['id'] === 'string' ? data['id'] : null;
+    label = typeof data?.['name'] === 'string' ? data['name'] : null;
+  } else {
+    const profile = await jsonRequest('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } });
+    accountId = typeof profile['sub'] === 'string' ? profile['sub'] : null;
+    label = typeof profile['email'] === 'string' ? profile['email'] : null;
+  }
+
+  const expiresIn = typeof token['expires_in'] === 'number' ? token['expires_in'] : null;
+  const refreshToken = typeof token['refresh_token'] === 'string' ? token['refresh_token'] : null;
+  const grantedScopes = typeof token['scope'] === 'string' ? token['scope'] : scopes[provider].join(' ');
+  await upsertIntegrationConnection({
+    userUid: saved.userUid,
+    provider,
+    providerAccountId: accountId,
+    accountLabel: label,
+    accessTokenCiphertext: encryptIntegrationToken(accessToken),
+    refreshTokenCiphertext: refreshToken ? encryptIntegrationToken(refreshToken) : null,
+    scopes: grantedScopes,
+    expiresAt: expiresIn ? new Date(Date.now() + expiresIn * 1000) : null,
+  });
+}
