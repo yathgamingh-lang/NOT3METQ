@@ -22,6 +22,17 @@ import {
 } from '../lib/validation.ts';
 
 
+export async function deleteIntegrationConnection(userUid: string, provider: 'meta' | 'x' | 'google') {
+  const { integrationConnections } = await import('./schema.ts');
+  const [deleted] = await db.delete(integrationConnections)
+    .where(and(
+      eq(integrationConnections.userUid, userUid),
+      eq(integrationConnections.provider, provider),
+    ))
+    .returning({ id: integrationConnections.id });
+  return Boolean(deleted);
+}
+
 export async function getIntegrationConnections(userUid: string) {
   const { integrationConnections } = await import('./schema.ts');
   return db.select({
