@@ -158,6 +158,22 @@ describe('Authentication-protected Express API routes', () => {
     expect(revokeRes.status).toBe(401);
   });
 
+  it('protects connected-device listing and revocation behind account authentication', async () => {
+    const listRes = await fetch(`${baseUrl}/api/devices`);
+    expect(listRes.status).toBe(401);
+    const revokeRes = await fetch(`${baseUrl}/api/devices/1`, { method: 'DELETE' });
+    expect(revokeRes.status).toBe(401);
+  });
+
+  it('rejects missing or malformed terminal device credentials', async () => {
+    const statusRes = await fetch(`${baseUrl}/api/device/session`, { method: 'POST' });
+    expect(statusRes.status).toBe(401);
+    const revokeRes = await fetch(`${baseUrl}/api/device/session`, { method: 'DELETE' });
+    expect(revokeRes.status).toBe(401);
+    const malformedRes = await fetch(`${baseUrl}/api/device/session`, { method: 'POST', headers: { 'x-not3-device-token': 'too-short' } });
+    expect(malformedRes.status).toBe(401);
+  });
+
   it('rejects malformed bearer tokens on protected endpoints', async () => {
     const res = await fetch(`${baseUrl}/api/admin/overview`, {
       headers: { Authorization: 'Bearer not-a-real-firebase-token' },
