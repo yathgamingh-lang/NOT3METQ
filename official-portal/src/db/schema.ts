@@ -173,6 +173,45 @@ export const connectedDevices = pgTable(
   (table) => [index('idx_connected_devices_user_id').on(table.userId)],
 );
 
+
+export const integrationConnections = pgTable(
+  'integration_connections',
+  {
+    id: serial('id').primaryKey(),
+    userUid: text('user_uid').notNull().references(() => users.uid, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(), // 'meta' | 'x' | 'google'
+    providerAccountId: text('provider_account_id'),
+    accountLabel: text('account_label'),
+    accessTokenCiphertext: text('access_token_ciphertext').notNull(),
+    refreshTokenCiphertext: text('refresh_token_ciphertext'),
+    scopes: text('scopes').notNull().default(''),
+    expiresAt: timestamp('expires_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_integration_connections_user_provider').on(table.userUid, table.provider),
+  ],
+);
+
+export const integrationOAuthStates = pgTable(
+  'integration_oauth_states',
+  {
+    id: serial('id').primaryKey(),
+    stateHash: text('state_hash').notNull().unique(),
+    userUid: text('user_uid').notNull().references(() => users.uid, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    codeVerifierCiphertext: text('code_verifier_ciphertext'),
+    expiresAt: timestamp('expires_at').notNull(),
+    consumedAt: timestamp('consumed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_integration_oauth_states_expiry').on(table.expiresAt),
+    index('idx_integration_oauth_states_user').on(table.userUid),
+  ],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   submissions: many(proofSubmissions),
   activationCodes: many(activationCodes),
