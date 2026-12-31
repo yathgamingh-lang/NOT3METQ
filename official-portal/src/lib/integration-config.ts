@@ -6,20 +6,38 @@ const PROVIDER_ENV: Record<IntegrationProvider, string[]> = {
   google: ['GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI'],
 };
 
+function isValidEncryptionKey(value: string | undefined): boolean {
+  if (!value) return false;
+  try {
+    const decoded = Buffer.from(value.trim(), 'base64');
+    return decoded.length === 32 && decoded.toString('base64').replace(/=+$/, '') === value.trim().replace(/=+$/, '');
+  } catch {
+    return false;
+  }
+}
+
+function isValidStateSecret(value: string | undefined): boolean {
+  return Boolean(value && Buffer.byteLength(value.trim(), 'utf8') >= 32);
+}
+
 export function getIntegrationConfiguration() {
-  const sharedReady = Boolean(
-    process.env['INTEGRATION_STATE_SECRET']?.trim() &&
-    process.env['INTEGRATION_TOKEN_ENCRYPTION_KEY']?.trim(),
-  );
+  const stateSecretValid = isValidStateSecret(process.env['INTEGRATION_STATE_SECRET']);
+  const encryptionKeyValid = isValidEncryptionKey(process.env['INTEGRATION_TOKEN_ENCRYPTION_KEY']);
+  const sharedMissing = [
+    ...(!stateSecretValid ? ['INTEGRATION_STATE_SECRET'] : []),
+    ...(!encryptionKeyValid ? ['INTEGRATION_TOKEN_ENCRYPTION_KEY (must be base64 for exactly 32 random bytes)'] : []),
+  ];
+
   return {
-    sharedSecurityReady: sharedReady,
+    sharedSecurityReady: sharedMissing.length === 0,
     providers: Object.entries(PROVIDER_ENV).map(([provider, keys]) => {
       const missing = keys.filter((key) => !process.env[key]?.trim());
+      const issues = [...missing, ...sharedMissing];
       return {
         provider,
-        configured: missing.length === 0 && sharedReady,
-        missing: [...missing, ...(!sharedReady ? ['INTEGRATION_STATE_SECRET', 'INTEGRATION_TOKEN_ENCRYPTION_KEY'] : [])],
-        status: missing.length === 0 && sharedReady ? 'configuration_present' : 'configuration_required',
+        configured: issues.length === 0,
+        missing: issues,
+        status: issues.length === 0 ? 'configuration_present' : 'configuration_required',
       };
     }),
     note: 'Configuration presence is not proof of OAuth connectivity. Provider authorization and callback verification are required before a connection can be marked active.',
