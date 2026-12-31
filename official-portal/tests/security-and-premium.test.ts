@@ -200,6 +200,10 @@ describe('Authentication-protected Express API routes', () => {
     expect(res.status).toBe(401);
     const integrationRes = await fetch(`${baseUrl}/api/integrations/status`);
     expect(integrationRes.status).toBe(401);
+    for (const provider of ['meta', 'x', 'google']) {
+      const connectRes = await fetch(`${baseUrl}/api/integrations/${provider}/connect`, { redirect: 'manual' });
+      expect(connectRes.status).toBe(401);
+    }
   });
 
   it('blocks unauthenticated access to /api/premium/status and proof submission', async () => {
