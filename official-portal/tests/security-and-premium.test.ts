@@ -205,6 +205,8 @@ describe('Authentication-protected Express API routes', () => {
       expect(connectRes.status).toBe(401);
       const disconnectRes = await fetch(`${baseUrl}/api/integrations/${provider}`, { method: 'DELETE' });
       expect(disconnectRes.status).toBe(401);
+      const refreshRes = await fetch(`${baseUrl}/api/integrations/${provider}/refresh`, { method: 'POST' });
+      expect(refreshRes.status).toBe(401);
       const callbackRes = await fetch(`${baseUrl}/api/integrations/${provider}/callback`, { redirect: 'manual' });
       expect(callbackRes.status).toBe(303);
       expect(callbackRes.headers.get('location')).toContain('integration=error');
