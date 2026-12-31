@@ -1,7 +1,7 @@
 {
   "name": "not3metq-terminal",
-  "version": "0.3.0",
-  "description": "NOT3METQ Windows terminal AI client",
+  "version": "0.4.0",
+  "description": "NOT3METQ Terminal AI client and safe local diagnostics",
   "type": "module",
   "bin": {
     "not3": "./bin/not3.js"
