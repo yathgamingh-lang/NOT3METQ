@@ -10,7 +10,7 @@ const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding:
 test('version command reports the current release', () => {
   const r = run('version');
   assert.equal(r.status, 0);
-  assert.match(r.stdout, /NOT3METQ Terminal 0\.4\.0/);
+  assert.match(r.stdout, /NOT3METQ Terminal 0\\.4\\.1/);
 });
 
 test('help command lists core commands', () => {
