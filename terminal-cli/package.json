@@ -1,8 +1,15 @@
 {
   "name": "not3metq-terminal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "NOT3METQ Windows terminal AI client",
   "type": "module",
-  "bin": {"not3": "./bin/not3.js"},
-  "engines": {"node": ">=20"}
+  "bin": {
+    "not3": "./bin/not3.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
 }
