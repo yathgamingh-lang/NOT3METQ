@@ -110,7 +110,7 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'Copied' : 'Copy install command'}
             </button>
-            <p className="mt-3 text-xs text-[#a1a1aa]">After installation, open CMD and run: not3 setup, not3 pair, not3 commands, not3 status, not3 doctor, then not3. Use not3 update for future updates. Requires Node.js 20+.</p>
+            <p className="mt-3 text-xs text-[#a1a1aa]">After installation, open CMD and run: not3 setup, not3 pair, not3 commands, not3 status, not3 doctor, then not3. Also available: not3 ask <question>, not3 unpair, and not3 doctor --network. Use not3 update for future updates. Requires Node.js 20+.</p>
             <p className="mt-2 text-xs text-[#fbbf24]">Version 0.3.0: pairing, local diagnostics, updater, and a curated read-only Windows command catalogue. Commands require explicit confirmation; no unrestricted shell execution.</p>
           </div>
           {settings.terminalLaunchLabel && (
