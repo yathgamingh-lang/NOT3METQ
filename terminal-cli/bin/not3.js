@@ -43,7 +43,7 @@ async function pairDevice(){
     if(check.status===410)throw Error('Pairing expired. Run not3 pair again.');
     if(!check.ok)throw Error(state.error||'Pairing check failed.');
     if(state.status==='approved'){
-      const current=await cfg();await save({...current,pairedUid:state.uid,pairedAt:new Date().toISOString()});
+      const current=await cfg();await save({...current,pairedUid:state.uid,deviceToken:state.deviceToken,pairedAt:new Date().toISOString()});
       console.log('Device linked to your NOT3METQ account. The Gemini API key remains stored locally.');
       return;
     }
@@ -55,9 +55,9 @@ async function unpair(){
   if(!current.pairedUid)return console.log('This terminal is not paired.');
   const confirm=await ask('Remove the locally saved portal link? Type UNPAIR: ');
   if(confirm.trim()!=='UNPAIR')return console.log('Cancelled.');
-  const next={...current};delete next.pairedUid;delete next.pairedAt;
+  const next={...current};delete next.pairedUid;delete next.deviceToken;delete next.pairedAt;
   await save(next);
-  console.log('Local portal link removed. Your API key remains stored locally. This does not revoke a server-side session because this release does not create remote command sessions.');
+  console.log('Local portal link removed. Your API key remains stored locally. Any server-side device access must be revoked from your signed-in portal account under Connected Devices; local removal alone does not revoke it.');
 }
 async function askOnce(question){
   if(!question.trim())throw Error('Usage: not3 ask <your question>');
