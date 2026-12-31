@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { createIntegrationOAuthState, consumeIntegrationOAuthState, upsertIntegrationConnection } from '../db/queries.ts';
+import { createIntegrationOAuthState, consumeIntegrationOAuthState, getIntegrationConnectionTokens, upsertIntegrationConnection } from '../db/queries.ts';
 import { encryptIntegrationToken, decryptIntegrationToken } from './integration-token-crypto.ts';
 
 export type OAuthProvider = 'meta' | 'x' | 'google';
@@ -119,7 +119,7 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
   let label: string | null = null;
   if (provider === 'meta') {
     const profile = await jsonRequest('https://graph.facebook.com/me?fields=id,name', {
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: { Authorization: `Bearer ${decryptIntegrationToken(saved.accessTokenCiphertext)}` },
     });
     accountId = typeof profile['id'] === 'string' ? profile['id'] : null;
     const facebookName = typeof profile['name'] === 'string' ? profile['name'] : null;
@@ -149,6 +149,10 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
 
   const expiresIn = typeof token['expires_in'] === 'number' ? token['expires_in'] : null;
   const refreshToken = typeof token['refresh_token'] === 'string' ? token['refresh_token'] : null;
+  const previousTokens = refreshToken ? null : await getIntegrationConnectionTokens(saved.userUid, provider);
+  const refreshTokenCiphertext = refreshToken
+    ? encryptIntegrationToken(refreshToken)
+    : previousTokens?.refreshTokenCiphertext ?? null;
   const grantedScopes = typeof token['scope'] === 'string' ? token['scope'] : scopes[provider].join(' ');
   await upsertIntegrationConnection({
     userUid: saved.userUid,
@@ -156,7 +160,7 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
     providerAccountId: accountId,
     accountLabel: label,
     accessTokenCiphertext: encryptIntegrationToken(accessToken),
-    refreshTokenCiphertext: refreshToken ? encryptIntegrationToken(refreshToken) : null,
+    refreshTokenCiphertext,
     scopes: grantedScopes,
     expiresAt: expiresIn ? new Date(Date.now() + expiresIn * 1000) : null,
   });
@@ -167,7 +171,9 @@ export async function revokeOAuthConnection(userUid: string, provider: OAuthProv
   const { getIntegrationConnectionTokens, deleteIntegrationConnection } = await import('../db/queries.ts');
   const saved = await getIntegrationConnectionTokens(userUid, provider);
   if (!saved) return false;
-  const accessToken = decryptIntegrationToken(saved.accessTokenCiphertext);
+  const tokenToRevoke = saved.refreshTokenCiphertext
+    ? decryptIntegrationToken(saved.refreshTokenCiphertext)
+    : decryptIntegrationToken(saved.accessTokenCiphertext);
   const cfg = config(provider);
   let response: Response;
   if (provider === 'meta') {
@@ -177,8 +183,8 @@ export async function revokeOAuthConnection(userUid: string, provider: OAuthProv
     });
   } else if (provider === 'x') {
     const body = new URLSearchParams({
-      token: accessToken,
-      token_type_hint: 'access_token',
+      token: tokenToRevoke,
+      token_type_hint: saved.refreshTokenCiphertext ? 'refresh_token' : 'access_token',
       client_id: cfg.clientId,
     });
     response = await fetch('https://api.twitter.com/2/oauth2/revoke', {
@@ -193,7 +199,7 @@ export async function revokeOAuthConnection(userUid: string, provider: OAuthProv
     response = await fetch('https://oauth2.googleapis.com/revoke', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: accessToken }),
+      body: new URLSearchParams({ token: tokenToRevoke }),
     });
   }
   if (!response.ok) throw new Error('Provider did not confirm token revocation; local connection was retained.');
