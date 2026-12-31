@@ -103,7 +103,7 @@ export function SocialIntegrations() {
           ))}
           <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#a1a1aa]">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
-            {status.note} Connected status is based on an encrypted server-side token record. Token refresh and disconnect controls are not available yet; do not revoke provider access until these controls are implemented.
+            {status.note} Connected status is based on an encrypted server-side token record. Token refresh and automatic reauthorization are not available yet. Disconnect requests provider-side token revocation before removing the local encrypted record.
           </p>
         </div>
       )}
