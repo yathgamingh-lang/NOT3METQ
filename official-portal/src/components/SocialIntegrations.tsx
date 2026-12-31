@@ -77,7 +77,7 @@ export function SocialIntegrations() {
       {!status && !error && <p className="mt-4 flex items-center gap-2 text-xs text-[#a1a1aa]"><Loader2 className="h-3.5 w-3.5 animate-spin" />Checking server configuration…</p>}
       {status && (
         <div className="mt-5 space-y-4">
-          {status.providers.map((provider) => (
+          {status.providers.filter((provider) => provider.provider === 'google' || provider.provider === 'github').map((provider) => (
             <div key={provider.provider} className="rounded-xl border border-white/10 bg-black/20 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium text-[#f5f5f7]">{LABELS[provider.provider] ?? provider.provider}</p>
