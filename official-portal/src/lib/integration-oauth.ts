@@ -118,9 +118,24 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
   let accountId: string | null = null;
   let label: string | null = null;
   if (provider === 'meta') {
-    const profile = await jsonRequest(`https://graph.facebook.com/me?fields=id,name&access_token=${encodeURIComponent(accessToken)}`);
+    const profile = await jsonRequest('https://graph.facebook.com/me?fields=id,name', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
     accountId = typeof profile['id'] === 'string' ? profile['id'] : null;
-    label = typeof profile['name'] === 'string' ? profile['name'] : null;
+    const facebookName = typeof profile['name'] === 'string' ? profile['name'] : null;
+    try {
+      const pages = await jsonRequest('https://graph.facebook.com/me/accounts?fields=id,name,instagram_business_account{id,username}', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const pageData = Array.isArray(pages['data']) ? pages['data'] as Array<Record<string, unknown>> : [];
+      const linkedInstagram = pageData.find((page) => page['instagram_business_account']);
+      const instagram = linkedInstagram?.['instagram_business_account'] as Record<string, unknown> | undefined;
+      const username = typeof instagram?.['username'] === 'string' ? instagram['username'] : null;
+      const pageName = typeof linkedInstagram?.['name'] === 'string' ? linkedInstagram['name'] : null;
+      label = username ? `Instagram @${username}${pageName ? ` · ${pageName}` : ''}` : facebookName;
+    } catch {
+      label = facebookName;
+    }
   } else if (provider === 'x') {
     const profile = await jsonRequest('https://api.twitter.com/2/users/me', { headers: { Authorization: `Bearer ${accessToken}` } });
     const data = profile['data'] as Record<string, unknown> | undefined;
