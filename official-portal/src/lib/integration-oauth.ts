@@ -2,18 +2,20 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { createIntegrationOAuthState, consumeIntegrationOAuthState, getIntegrationConnectionTokens, upsertIntegrationConnection } from '../db/queries.ts';
 import { encryptIntegrationToken, decryptIntegrationToken } from './integration-token-crypto.ts';
 
-export type OAuthProvider = 'meta' | 'x' | 'google';
+export type OAuthProvider = 'meta' | 'x' | 'google' | 'github';
 
 const providerEnv = {
   meta: { id: 'META_CLIENT_ID', secret: 'META_CLIENT_SECRET', redirect: 'META_REDIRECT_URI' },
   x: { id: 'X_CLIENT_ID', secret: 'X_CLIENT_SECRET', redirect: 'X_REDIRECT_URI' },
   google: { id: 'GOOGLE_OAUTH_CLIENT_ID', secret: 'GOOGLE_OAUTH_CLIENT_SECRET', redirect: 'GOOGLE_OAUTH_REDIRECT_URI' },
+  github: { id: 'GITHUB_OAUTH_CLIENT_ID', secret: 'GITHUB_OAUTH_CLIENT_SECRET', redirect: 'GITHUB_OAUTH_REDIRECT_URI' },
 } as const;
 
 const scopes: Record<OAuthProvider, string[]> = {
   meta: ['public_profile', 'pages_show_list', 'pages_read_engagement', 'instagram_basic'],
   x: ['users.read', 'tweet.read', 'offline.access'],
   google: ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/youtube.readonly'],
+  github: ['read:user', 'user:email'],
 };
 
 function required(name: string): string {
@@ -38,6 +40,7 @@ function hash(value: string): string {
 function authEndpoint(provider: OAuthProvider): string {
   if (provider === 'meta') return 'https://www.facebook.com/v23.0/dialog/oauth';
   if (provider === 'x') return 'https://twitter.com/i/oauth2/authorize';
+  if (provider === 'github') return 'https://github.com/login/oauth/authorize';
   return 'https://accounts.google.com/o/oauth2/v2/auth';
 }
 
@@ -93,6 +96,12 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
     tokenUrl.searchParams.set('redirect_uri', cfg.redirectUri);
     tokenUrl.searchParams.set('code', code);
     token = await jsonRequest(tokenUrl.toString());
+  } else if (provider === 'github') {
+    token = await jsonRequest('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: cfg.clientId, client_secret: cfg.clientSecret, code, redirect_uri: cfg.redirectUri, state }),
+    });
   } else {
     const endpoint = provider === 'x' ? 'https://api.twitter.com/2/oauth2/token' : 'https://oauth2.googleapis.com/token';
     const body = new URLSearchParams({
@@ -143,6 +152,12 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
     const data = profile['data'] as Record<string, unknown> | undefined;
     accountId = typeof data?.['id'] === 'string' ? data['id'] : null;
     label = typeof data?.['name'] === 'string' ? data['name'] : null;
+  } else if (provider === 'github') {
+    const profile = await jsonRequest('https://api.github.com/user', {
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    });
+    accountId = typeof profile['id'] === 'number' ? String(profile['id']) : null;
+    label = typeof profile['login'] === 'string' ? `GitHub @${profile['login']}` : null;
   } else {
     const profile = await jsonRequest('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } });
     accountId = typeof profile['sub'] === 'string' ? profile['sub'] : null;
@@ -214,6 +229,17 @@ export async function revokeOAuthConnection(userUid: string, provider: OAuthProv
       },
       body,
     });
+  } else if (provider === 'github') {
+    response = await fetch(`https://api.github.com/applications/${encodeURIComponent(cfg.clientId)}/token`, {
+      method: 'DELETE',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Basic ${Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString('base64')}`,
+        'Content-Type': 'application/json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      body: JSON.stringify({ access_token: accessToken }),
+    });
   } else {
     response = await fetch('https://oauth2.googleapis.com/revoke', {
       method: 'POST',
@@ -231,8 +257,8 @@ export async function refreshOAuthConnection(userUid: string, provider: OAuthPro
   const saved = await getIntegrationConnectionTokens(userUid, provider);
   if (!saved) return false;
   if (!saved.expiresAt || saved.expiresAt.getTime() > Date.now() + 5 * 60 * 1000) return true;
-  if (provider === 'meta') {
-    throw new Error('Meta access tokens require provider-specific reauthorization; automatic refresh is not supported.');
+  if (provider === 'meta' || provider === 'github') {
+    throw new Error(`${provider === 'meta' ? 'Meta' : 'GitHub'} access tokens require provider-specific reauthorization; automatic refresh is not supported.`);
   }
   if (!saved.refreshTokenCiphertext) {
     throw new Error('This provider did not issue a refresh token. Reconnect the account.');
