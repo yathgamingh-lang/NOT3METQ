@@ -10,13 +10,23 @@ const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding:
 test('version command reports the current release', () => {
   const r = run('version');
   assert.equal(r.status, 0);
-  assert.match(r.stdout, /NOT3METQ Terminal 0\.4\.2/);
+  assert.match(r.stdout, /NOT3METQ Terminal 0\\.4\\.4/);
 });
 
 test('help command lists core commands', () => {
   const r = run('help');
   assert.equal(r.status, 0);
   for (const name of ['domain','setup','pair','unpair','ask','commands','status','doctor','update']) assert.match(r.stdout, new RegExp('not3 .*'+name));
+});
+
+test('tools command lists only documented read-only integrations', () => {
+  const r = run('tools');
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /Current weather/);
+  assert.match(r.stdout, /Public GitHub repository search/);
+  assert.match(r.stdout, /Wikipedia article search/);
+  assert.match(r.stdout, /ChatGPT account access.*not connected/);
+  assert.match(r.stdout, /local shell execution are not connected/);
 });
 
 test('domain command is available without credentials', () => { const r = run('help'); assert.equal(r.status, 0); assert.match(r.stdout, /not3 domain/); });
