@@ -203,6 +203,11 @@ describe('Authentication-protected Express API routes', () => {
     for (const provider of ['meta', 'x', 'google']) {
       const connectRes = await fetch(`${baseUrl}/api/integrations/${provider}/connect`, { redirect: 'manual' });
       expect(connectRes.status).toBe(401);
+      const disconnectRes = await fetch(`${baseUrl}/api/integrations/${provider}`, { method: 'DELETE' });
+      expect(disconnectRes.status).toBe(401);
+      const callbackRes = await fetch(`${baseUrl}/api/integrations/${provider}/callback`, { redirect: 'manual' });
+      expect(callbackRes.status).toBe(303);
+      expect(callbackRes.headers.get('location')).toContain('integration=error');
     }
   });
 
