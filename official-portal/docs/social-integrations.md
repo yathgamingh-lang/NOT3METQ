@@ -6,11 +6,14 @@ This document defines the provider configuration contract. OAuth credentials mus
 
 Primary production portal: https://not3metq-official-portal.vercel.app
 
+GitHub OAuth is configured only on Vercel for this rollout. Create a GitHub OAuth App and use the exact Homepage URL `https://not3metq-official-portal.vercel.app` and Authorization callback URL `https://not3metq-official-portal.vercel.app/api/integrations/github/callback`.
+
 | Provider | Vercel production callback | Render fallback callback | Required provider credentials |
 | --- | --- | --- | --- |
 | Meta (Facebook + Instagram) | https://not3metq-official-portal.vercel.app/api/integrations/meta/callback | https://not3metq-official-portal.onrender.com/api/integrations/meta/callback | Meta App ID and App Secret |
 | X | https://not3metq-official-portal.vercel.app/api/integrations/x/callback | https://not3metq-official-portal.onrender.com/api/integrations/x/callback | X OAuth 2.0 Client ID and Client Secret (if confidential client) |
 | Google / YouTube | https://not3metq-official-portal.vercel.app/api/integrations/google/callback | https://not3metq-official-portal.onrender.com/api/integrations/google/callback | Google OAuth Client ID and Client Secret |
+| GitHub | https://not3metq-official-portal.vercel.app/api/integrations/github/callback | Not used (Vercel only) | GitHub OAuth App Client ID and Client Secret |
 
 Register the exact callback URL for the host you intend to use in each provider's app configuration. If both hosts should support OAuth, register both callback URLs. Local development callbacks should use a separate OAuth app or separately registered redirect URI.
 
@@ -32,6 +35,10 @@ Add provider credentials only in the hosting provider's server-side Environment 
     GOOGLE_OAUTH_CLIENT_ID=
     GOOGLE_OAUTH_CLIENT_SECRET=
     GOOGLE_OAUTH_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/google/callback
+
+    GITHUB_OAUTH_CLIENT_ID=
+    GITHUB_OAUTH_CLIENT_SECRET=
+    GITHUB_OAUTH_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/github/callback
 
 For Render, set the same provider credential names but use the Render callback URI values from the table above. The Vercel and Render shared encryption/state secrets have been generated and stored independently in their respective hosting environments. Do not copy those secret values into Git, issue comments, or chat.
 
@@ -83,6 +90,7 @@ The portal has authenticated connect routes:
 - GET /api/integrations/meta/connect
 - GET /api/integrations/x/connect
 - GET /api/integrations/google/connect
+- GET /api/integrations/github/connect
 
 The matching callback routes are the redirect URIs listed above. OAuth state is random, hashed before storage, expires after ten minutes, and is consumed once. X and Google use PKCE. Access and refresh tokens are encrypted server-side with AES-256-GCM before storage. The authenticated status endpoint returns provider labels and connection metadata only; it never returns token ciphertext or plaintext.
 
@@ -91,8 +99,9 @@ Important limitations:
 - Meta app review and business/page eligibility may be required for Instagram-related scopes. The current flow obtains a Meta user authorization and attempts to find a linked Instagram business account; it does not publish to Instagram or Facebook Pages.
 - X and Google access tokens can be refreshed using the encrypted refresh grant; the account panel exposes a manual refresh action. Meta long-lived tokens require provider-specific reauthorization and are not automatically refreshed. The portal's Disconnect control asks the provider to revoke the stored grant before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
 - No posting, publishing, messaging, or account-management actions are enabled. OAuth authorization alone does not grant every provider permission.
+- GitHub OAuth uses the `read:user` and `user:email` scopes to identify the authorized GitHub account. It does not grant private repository access or repository write permissions.
 - ChatGPT consumer-account login is not part of this OAuth flow. An OpenAI API integration is separate and is not currently configured.
-- GitHub support in the terminal is public repository search only; it is not GitHub account OAuth or private-repository access. Chrome has no extension/account integration in this release. Google AI Studio is accessed through the Gemini API key in the terminal, not through control of the AI Studio website.
+- GitHub account OAuth is supported in the portal for account identity only; terminal repository search remains public-repository-only. Private repository access and repository write actions are not enabled. Chrome has no extension/account integration in this release. Google AI Studio is accessed through the Gemini API key in the terminal, not through control of the AI Studio website.
 
 ### Apply the production database migration
 
