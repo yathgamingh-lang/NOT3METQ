@@ -10,6 +10,13 @@ Shared OAuth security:
 - `INTEGRATION_STATE_SECRET` — at least 32 random bytes, encoded as a long secret string.
 - `INTEGRATION_TOKEN_ENCRYPTION_KEY` — base64 encoding of exactly 32 random bytes.
 
+Generate independent values locally in PowerShell (copy each output directly into the matching Vercel secret field; never send them in chat):
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
 Meta:
 - `META_CLIENT_ID`
 - `META_CLIENT_SECRET`
