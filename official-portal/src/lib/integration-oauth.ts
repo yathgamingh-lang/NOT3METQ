@@ -62,7 +62,7 @@ export async function beginOAuth(provider: OAuthProvider, userUid: string): Prom
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('scope', scopes[provider].join(provider === 'meta' ? ',' : ' '));
   url.searchParams.set('state', state);
-  if (provider !== 'meta') {
+  if (provider === 'x' || provider === 'google') {
     url.searchParams.set('code_challenge', challenge);
     url.searchParams.set('code_challenge_method', 'S256');
   }
