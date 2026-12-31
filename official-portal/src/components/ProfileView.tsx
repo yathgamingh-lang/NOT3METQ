@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Bell, Check, CheckCheck, Copy, Loader2, LogOut, ShieldCheck } from 'lucide-react';
+import { Bell, Check, CheckCheck, Copy, Loader2, LogOut, ShieldCheck, Laptop, Smartphone, XCircle } from 'lucide-react';
 import {
   claimInitialAdminApi,
   formatDate,
   markAllNotificationsReadApi,
   updateDisplayNameApi,
+  fetchConnectedDevicesApi,
+  revokeConnectedDeviceApi,
 } from '../lib/api.ts';
-import type { PortalNotification, PortalUser } from '../types/portal.ts';
+import type { ConnectedDevice, PortalNotification, PortalUser } from '../types/portal.ts';
 
 interface ProfileViewProps {
   user: PortalUser;
@@ -31,9 +33,29 @@ export function ProfileView({
   const [markingRead, setMarkingRead] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [devices, setDevices] = useState<ConnectedDevice[]>([]);
+  const [loadingDevices, setLoadingDevices] = useState(true);
+  const [revokingDevice, setRevokingDevice] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const loadDevices = async () => {
+    setLoadingDevices(true);
+    try { const result = await fetchConnectedDevicesApi(); setDevices(result.devices); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Unable to load connected devices.'); }
+    finally { setLoadingDevices(false); }
+  };
+
+  const handleRevokeDevice = async (id: number) => {
+    if (!window.confirm('Revoke this terminal device? It will no longer be trusted by the account.')) return;
+    setRevokingDevice(id);
+    try { await revokeConnectedDeviceApi(id); await loadDevices(); setMessage('Device access revoked.'); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Unable to revoke device.'); }
+    finally { setRevokingDevice(null); }
+  };
+
+  useState(() => { void loadDevices(); });
 
   const handleSaveName = async (e: FormEvent) => {
     e.preventDefault();
@@ -218,6 +240,23 @@ export function ProfileView({
           </div>
         </section>
       )}
+
+      {/* Connected terminal devices */}
+      <section className="glass-surface rounded-2xl p-6 sm:p-8">
+        <div className="flex items-center gap-2.5">
+          <Laptop className="h-4 w-4 text-[#d4af37]" aria-hidden="true" />
+          <h3 className="font-display text-lg font-semibold text-[#f5f5f7]">Connected Devices</h3>
+        </div>
+        <p className="mt-1 text-xs text-[#a1a1aa]">Review terminals linked to this account. Revoking a device invalidates its stored device credential.</p>
+        {loadingDevices ? <p className="mt-5 text-sm text-[#a1a1aa]">Loading devices…</p> : devices.length === 0 ? <p className="mt-5 text-sm text-[#a1a1aa]">No terminals linked yet. Use <code>not3 pair</code> in your terminal to connect one.</p> : (
+          <ul className="mt-5 divide-y divide-white/[0.07]">
+            {devices.map((device) => <li key={device.id} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
+              <div className="flex items-center gap-3"><Laptop className="h-4 w-4 text-[#d4af37]" /><div><p className="text-sm font-medium text-[#f5f5f7]">{device.deviceName}</p><p className="mt-1 text-xs text-[#a1a1aa]">{device.platform} · Linked {formatDate(device.createdAt)} · Last seen {formatDate(device.lastSeenAt)}</p><p className="mt-1 text-[11px] text-[#a1a1aa]">{device.revokedAt ? 'Revoked' : 'Active'}</p></div></div>
+              {!device.revokedAt && <button type="button" disabled={revokingDevice === device.id} onClick={() => void handleRevokeDevice(device.id)} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-red-400/25 px-3 py-1.5 text-xs text-red-200 hover:bg-red-500/10 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" />{revokingDevice === device.id ? 'Revoking…' : 'Revoke'}</button>}
+            </li>)}
+          </ul>
+        )}
+      </section>
 
       {/* Notifications Inbox */}
       <section className="glass-surface rounded-2xl p-6 sm:p-8">
