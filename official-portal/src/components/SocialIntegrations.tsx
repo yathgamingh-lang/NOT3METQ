@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { disconnectIntegrationApi, fetchIntegrationStatusApi } from '../lib/api.ts';
+import { disconnectIntegrationApi, fetchIntegrationStatusApi, refreshIntegrationApi } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -35,6 +35,19 @@ export function SocialIntegrations() {
       });
     return () => { active = false; };
   }, []);
+
+  async function refresh(provider: string) {
+    setBusyProvider(provider);
+    setError(null);
+    try {
+      await refreshIntegrationApi(provider);
+      setStatus(await fetchIntegrationStatusApi());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to refresh provider authorization.');
+    } finally {
+      setBusyProvider(null);
+    }
+  }
 
   async function disconnect(provider: string) {
     if (!window.confirm(`Disconnect ${LABELS[provider] ?? provider} from NOT3METQ?`)) return;
@@ -81,13 +94,23 @@ export function SocialIntegrations() {
               {status.connections?.filter((item) => item.provider === provider.provider).map((connection) => (
                 <div key={connection.provider} className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] text-[#a1a1aa]">Connected as {connection.accountLabel || 'Authorized account'}</p>
+                  {provider.provider !== 'meta' && (
+                    <button
+                      type="button"
+                      onClick={() => void refresh(provider.provider)}
+                      disabled={busyProvider === provider.provider}
+                      className="rounded-lg border border-[#d4af37]/30 px-3 py-1.5 text-[11px] text-[#f5d77a] transition hover:bg-[#d4af37]/10 disabled:opacity-50"
+                    >
+                      {busyProvider === provider.provider ? 'Working…' : 'Refresh access'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => void disconnect(provider.provider)}
                     disabled={busyProvider === provider.provider}
                     className="rounded-lg border border-white/15 px-3 py-1.5 text-[11px] text-[#d4d4d8] transition hover:bg-white/10 disabled:opacity-50"
                   >
-                    {busyProvider === provider.provider ? 'Disconnecting…' : 'Disconnect'}
+                    {busyProvider === provider.provider ? 'Working…' : 'Disconnect'}
                   </button>
                 </div>
               ))}
@@ -103,7 +126,7 @@ export function SocialIntegrations() {
           ))}
           <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#a1a1aa]">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
-            {status.note} Connected status is based on an encrypted server-side token record. Token refresh and automatic reauthorization are not available yet. Disconnect requests provider-side token revocation before removing the local encrypted record.
+            {status.note} Connected status is based on an encrypted server-side token record. X and Google access tokens can be refreshed from their stored refresh grants. Meta tokens require provider-specific reauthorization. Disconnect requests provider-side revocation before removing the local encrypted record.
           </p>
         </div>
       )}
