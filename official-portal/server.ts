@@ -128,6 +128,44 @@ export function createApp() {
     }
   });
 
+  // OAuth connect and callback endpoints. Provider credentials and tokens remain server-side.
+  const oauthProviders = ['meta', 'x', 'google'] as const;
+  type OAuthProvider = typeof oauthProviders[number];
+  for (const provider of oauthProviders) {
+    app.get(`/api/integrations/${provider}/connect`, requireAuth, async (req: AuthRequest, res) => {
+      try {
+        if (!req.dbUser) {
+          res.status(401).json({ error: 'Authentication required.' });
+          return;
+        }
+        const { beginOAuth } = await import('./src/lib/integration-oauth.ts');
+        const authorizationUrl = await beginOAuth(provider, req.dbUser.uid);
+        res.redirect(302, authorizationUrl);
+      } catch (error) {
+        console.error(`OAuth ${provider} start failed:`, error);
+        res.status(503).json({ error: 'Unable to start provider authorization. Check server configuration and database migration.' });
+      }
+    });
+
+    app.get(`/api/integrations/${provider}/callback`, async (req, res) => {
+      const state = typeof req.query['state'] === 'string' ? req.query['state'] : '';
+      const code = typeof req.query['code'] === 'string' ? req.query['code'] : '';
+      const providerError = typeof req.query['error'] === 'string' ? req.query['error'] : '';
+      if (providerError || !state || !code) {
+        res.redirect(303, `/?integration=error&provider=${provider}`);
+        return;
+      }
+      try {
+        const { finishOAuth } = await import('./src/lib/integration-oauth.ts');
+        await finishOAuth(provider, state, code);
+        res.redirect(303, `/?integration=connected&provider=${provider}`);
+      } catch (error) {
+        console.error(`OAuth ${provider} callback failed:`, error);
+        res.redirect(303, `/?integration=error&provider=${provider}`);
+      }
+    });
+  }
+
   // Short-lived terminal pairing. The poll secret is never placed in the browser URL.
   app.post('/api/device-pairings', async (_req, res) => {
     try {
