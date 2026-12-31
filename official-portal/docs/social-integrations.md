@@ -91,7 +91,7 @@ Before enabling this in production, apply `src/db/migrations/0002_social_integra
 
 Important limitations:
 - Meta app review and business/page eligibility may be required for Instagram-related scopes. The current flow obtains a Meta user authorization; it does not yet enumerate or publish to Instagram accounts.
-- Provider token refresh and scheduled reauthorization are not implemented. The portal's Disconnect control asks Meta, X, or Google to revoke the stored access token before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
+- X and Google access tokens can be refreshed using the encrypted refresh grant; the account panel exposes a manual refresh action. Meta long-lived tokens require provider-specific reauthorization and are not automatically refreshed. The portal's Disconnect control asks the provider to revoke the stored refresh grant where available (otherwise the access token) before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
 - No posting, publishing, messaging, or account-management actions are enabled. OAuth authorization alone does not grant every provider permission.
 - ChatGPT consumer-account login is not part of this OAuth flow. An OpenAI API integration is separate and uses its own API credentials.
 
