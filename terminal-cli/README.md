@@ -1,5 +1,11 @@
 # NOT3METQ Terminal (early release)
 
+**Organization:** NOTQSHO  
+**Developer:** Yatharth Shrivastava  
+**Assistant identity:** NOT3METQ AI  
+
+The terminal currently uses the Google Gemini API as its configured AI backend. NOT3METQ AI is the product identity; the underlying model/provider is not represented as the developer or organization.
+
 ## Windows install
 
 Open PowerShell and run:
