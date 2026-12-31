@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Bell, Check, CheckCheck, Copy, Loader2, LogOut, ShieldCheck, Laptop, Smartphone, XCircle } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Bell, Check, CheckCheck, Copy, Loader2, LogOut, ShieldCheck, Laptop, XCircle } from 'lucide-react';
 import {
   claimInitialAdminApi,
   formatDate,
@@ -55,7 +55,7 @@ export function ProfileView({
     finally { setRevokingDevice(null); }
   };
 
-  useState(() => { void loadDevices(); });
+  useEffect(() => { void loadDevices(); }, []);
 
   const handleSaveName = async (e: FormEvent) => {
     e.preventDefault();
