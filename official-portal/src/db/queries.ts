@@ -1095,6 +1095,7 @@ export async function listConnectedDevices(userId: number) {
 
 export async function revokeConnectedDevice(userId: number, deviceId: number) {
   try {
+    await db.execute(sql`CREATE TABLE IF NOT EXISTS connected_devices (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, device_name TEXT NOT NULL, platform TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created_at TIMESTAMP NOT NULL DEFAULT NOW(), last_seen_at TIMESTAMP NOT NULL DEFAULT NOW(), revoked_at TIMESTAMP)`);
     const [updated] = await db.update(connectedDevices).set({ revokedAt: new Date() })
       .where(and(eq(connectedDevices.id, deviceId), eq(connectedDevices.userId, userId), isNull(connectedDevices.revokedAt)))
       .returning({ id: connectedDevices.id });
