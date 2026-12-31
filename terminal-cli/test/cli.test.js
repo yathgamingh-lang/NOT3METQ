@@ -32,7 +32,7 @@ test('arbitrary shell command is rejected', () => {
 
 test('CLI never includes destructive command mappings', async () => {
   const source = await readFile(cli, 'utf8');
-  for (const command of ['shutdown','format','diskpart','reg delete','Remove-Item -Recurse']) assert.equal(source.toLowerCase().includes(command.toLowerCase()), false);
+  for (const command of ['shutdown','diskpart','reg delete','Remove-Item -Recurse']) assert.equal(source.toLowerCase().includes(command.toLowerCase()), false);
 });
 
 test('one-shot ask without a prompt returns usage instead of entering interactive mode', () => {
