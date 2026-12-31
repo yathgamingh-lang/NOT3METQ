@@ -185,8 +185,8 @@ export function createApp() {
       return;
     }
     try {
-      const { deleteIntegrationConnection } = await import('./src/db/queries.ts');
-      const disconnected = await deleteIntegrationConnection(req.dbUser.uid, provider as 'meta' | 'x' | 'google');
+      const { revokeOAuthConnection } = await import('./src/lib/integration-oauth.ts');
+      const disconnected = await revokeOAuthConnection(req.dbUser.uid, provider as 'meta' | 'x' | 'google');
       res.setHeader('Cache-Control', 'private, no-store');
       res.json({ disconnected });
     } catch (error) {
