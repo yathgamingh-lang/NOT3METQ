@@ -14,6 +14,14 @@ Open PowerShell and run:
 irm https://raw.githubusercontent.com/yathgamingh-lang/NOT3METQ/main/terminal/install.ps1 | iex
 ```
 
+Or run the guided PowerShell sequence from the repository root:
+
+```powershell
+.\terminal\quick-start.ps1
+```
+
+It checks the portal, pairs the terminal, configures the local key, and displays commands/tools/status. Pairing requires you to approve the code in your own signed-in portal.
+
 Open a **new CMD window**:
 
 ```cmd
