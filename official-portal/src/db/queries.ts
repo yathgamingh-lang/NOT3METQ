@@ -21,6 +21,69 @@ import {
   type ReleaseDisplaySettings,
 } from '../lib/validation.ts';
 
+
+export async function createIntegrationOAuthState(params: {
+  stateHash: string;
+  userUid: string;
+  provider: 'meta' | 'x' | 'google';
+  codeVerifierCiphertext: string | null;
+  expiresAt: Date;
+}) {
+  const { integrationOAuthStates } = await import('./schema.ts');
+  await db.insert(integrationOAuthStates).values(params);
+}
+
+export async function consumeIntegrationOAuthState(stateHash: string, provider: 'meta' | 'x' | 'google') {
+  const { integrationOAuthStates } = await import('./schema.ts');
+  const now = new Date();
+  const [state] = await db.update(integrationOAuthStates)
+    .set({ consumedAt: now })
+    .where(and(
+      eq(integrationOAuthStates.stateHash, stateHash),
+      eq(integrationOAuthStates.provider, provider),
+      isNull(integrationOAuthStates.consumedAt),
+      gt(integrationOAuthStates.expiresAt, now),
+    ))
+    .returning({
+      userUid: integrationOAuthStates.userUid,
+      provider: integrationOAuthStates.provider,
+      codeVerifierCiphertext: integrationOAuthStates.codeVerifierCiphertext,
+    });
+  return state ?? null;
+}
+
+export async function upsertIntegrationConnection(params: {
+  userUid: string;
+  provider: 'meta' | 'x' | 'google';
+  providerAccountId: string | null;
+  accountLabel: string | null;
+  accessTokenCiphertext: string;
+  refreshTokenCiphertext: string | null;
+  scopes: string;
+  expiresAt: Date | null;
+}) {
+  const { integrationConnections } = await import('./schema.ts');
+  const existing = await db.select({ id: integrationConnections.id })
+    .from(integrationConnections)
+    .where(and(
+      eq(integrationConnections.userUid, params.userUid),
+      eq(integrationConnections.provider, params.provider),
+    )).limit(1);
+  if (existing[0]) {
+    await db.update(integrationConnections).set({
+      providerAccountId: params.providerAccountId,
+      accountLabel: params.accountLabel,
+      accessTokenCiphertext: params.accessTokenCiphertext,
+      refreshTokenCiphertext: params.refreshTokenCiphertext,
+      scopes: params.scopes,
+      expiresAt: params.expiresAt,
+      updatedAt: new Date(),
+    }).where(eq(integrationConnections.id, existing[0].id));
+  } else {
+    await db.insert(integrationConnections).values(params);
+  }
+}
+
 export type DbUser = typeof users.$inferSelect;
 export type DbProofSubmission = typeof proofSubmissions.$inferSelect;
 export type DbActivationCode = typeof activationCodes.$inferSelect;
