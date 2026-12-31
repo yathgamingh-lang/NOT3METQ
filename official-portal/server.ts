@@ -24,6 +24,7 @@ import {
   pollDevicePairing,
   listConnectedDevices,
   revokeConnectedDevice,
+  validateConnectedDeviceToken,
   countAdmins,
   createAnnouncementAdmin,
   createProofSubmission,
@@ -162,6 +163,17 @@ export function createApp() {
       console.error('Device pairing poll failed:', error);
       res.status(500).json({ error: 'Unable to check terminal pairing.' });
     }
+  });
+
+  app.post('/api/device/session', async (req, res) => {
+    const token = req.header('x-not3-device-token') ?? '';
+    if (token.length < 40 || token.length > 100) { res.status(401).json({ error: 'Device authentication required.' }); return; }
+    try {
+      const device = await validateConnectedDeviceToken(token);
+      if (!device) { res.status(401).json({ authenticated: false, error: 'Device credential is invalid or revoked.' }); return; }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ authenticated: true, deviceId: device.id });
+    } catch (error) { console.error('Device session validation failed:', error); res.status(500).json({ error: 'Unable to validate device session.' }); }
   });
 
   app.get('/api/devices', requireAuth, async (req: AuthRequest, res) => {
