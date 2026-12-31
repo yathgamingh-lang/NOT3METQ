@@ -15,7 +15,7 @@ test('version command reports the current release', () => {
 test('help command lists core commands', () => {
   const r = run('help');
   assert.equal(r.status, 0);
-  for (const name of ['setup','pair','commands','status','doctor','update']) assert.match(r.stdout, new RegExp('not3 .*'+name));
+  for (const name of ['setup','pair','unpair','ask','commands','status','doctor','update']) assert.match(r.stdout, new RegExp('not3 .*'+name));
 });
 
 test('safe command catalogue is discoverable and contains diagnostics', () => {
@@ -33,4 +33,10 @@ test('arbitrary shell command is rejected', () => {
 test('CLI never includes destructive command mappings', async () => {
   const source = await readFile(cli, 'utf8');
   for (const command of ['shutdown','format','diskpart','reg delete','Remove-Item -Recurse']) assert.equal(source.toLowerCase().includes(command.toLowerCase()), false);
+});
+
+test('one-shot ask without a prompt returns usage instead of entering interactive mode', () => {
+  const r = run('ask');
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /Usage: not3 ask/);
 });
