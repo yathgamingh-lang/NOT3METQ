@@ -15,6 +15,10 @@ on:
       - "terminal-cli/**"
       - "official-portal/**"
 
+concurrency:
+  group: not3metq-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   terminal-windows:
     permissions:
