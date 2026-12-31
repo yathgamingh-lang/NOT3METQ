@@ -10,6 +10,7 @@ import {
 } from '../src/lib/file-validation.ts';
 import { isAllowlistedAdmin } from '../src/lib/admin-auth.ts';
 import { isSafeExternalUrl } from '../src/lib/validation.ts';
+import { getIntegrationConfiguration } from '../src/lib/integration-config.ts';
 import { createApp } from '../server.ts';
 
 describe('Activation code security helpers', () => {
@@ -87,6 +88,60 @@ describe('URL and admin allowlist guards', () => {
       else process.env['ADMIN_UID_ALLOWLIST'] = prevUid;
       if (prevEmail === undefined) delete process.env['ADMIN_EMAIL_ALLOWLIST'];
       else process.env['ADMIN_EMAIL_ALLOWLIST'] = prevEmail;
+    }
+  });
+});
+
+
+describe('OAuth integration configuration validation', () => {
+  it('rejects missing and malformed shared secrets without exposing their values', () => {
+    const names = [
+      'INTEGRATION_STATE_SECRET',
+      'INTEGRATION_TOKEN_ENCRYPTION_KEY',
+      'META_CLIENT_ID', 'META_CLIENT_SECRET', 'META_REDIRECT_URI',
+      'X_CLIENT_ID', 'X_CLIENT_SECRET', 'X_REDIRECT_URI',
+      'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI',
+    ];
+    const previous = new Map(names.map((name) => [name, process.env[name]]));
+    try {
+      for (const name of names) delete process.env[name];
+      process.env['INTEGRATION_STATE_SECRET'] = 'short';
+      process.env['INTEGRATION_TOKEN_ENCRYPTION_KEY'] = 'not-a-valid-key';
+      const result = getIntegrationConfiguration();
+      expect(result.sharedSecurityReady).toBe(false);
+      expect(result.providers.every((provider) => provider.configured === false)).toBe(true);
+      expect(JSON.stringify(result)).not.toContain('not-a-valid-key');
+      expect(result.providers[0]?.missing).toContain('INTEGRATION_STATE_SECRET');
+      expect(result.providers[0]?.missing).toContain('INTEGRATION_TOKEN_ENCRYPTION_KEY (must be base64 for exactly 32 random bytes)');
+    } finally {
+      for (const [name, value] of previous) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  });
+
+  it('accepts correctly sized independent shared secrets when provider values exist', () => {
+    const names = [
+      'INTEGRATION_STATE_SECRET', 'INTEGRATION_TOKEN_ENCRYPTION_KEY',
+      'META_CLIENT_ID', 'META_CLIENT_SECRET', 'META_REDIRECT_URI',
+      'X_CLIENT_ID', 'X_CLIENT_SECRET', 'X_REDIRECT_URI',
+      'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI',
+    ];
+    const previous = new Map(names.map((name) => [name, process.env[name]]));
+    try {
+      process.env['INTEGRATION_STATE_SECRET'] = Buffer.alloc(32, 1).toString('base64');
+      process.env['INTEGRATION_TOKEN_ENCRYPTION_KEY'] = Buffer.alloc(32, 2).toString('base64');
+      for (const name of names.slice(2)) process.env[name] = 'test-value';
+      const result = getIntegrationConfiguration();
+      expect(result.sharedSecurityReady).toBe(true);
+      expect(result.providers.every((provider) => provider.configured === true)).toBe(true);
+      expect(result.providers.every((provider) => provider.status === 'configuration_present')).toBe(true);
+    } finally {
+      for (const [name, value] of previous) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
     }
   });
 });
