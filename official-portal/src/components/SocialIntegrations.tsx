@@ -19,6 +19,7 @@ const LABELS: Record<string, string> = {
   meta: 'Instagram + Facebook (Meta)',
   x: 'X',
   google: 'Google + YouTube',
+  github: 'GitHub',
 };
 
 export function SocialIntegrations() {
@@ -94,7 +95,7 @@ export function SocialIntegrations() {
               {status.connections?.filter((item) => item.provider === provider.provider).map((connection) => (
                 <div key={connection.provider} className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] text-[#a1a1aa]">Connected as {connection.accountLabel || 'Authorized account'}</p>
-                  {provider.provider !== 'meta' && (
+                  {provider.provider !== 'meta' && provider.provider !== 'github' && (
                     <button
                       type="button"
                       onClick={() => void refresh(provider.provider)}
