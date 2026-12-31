@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+
+const cli = new URL('../bin/not3.js', import.meta.url);
+const run = (...args) => spawnSync(process.execPath, [cli.pathname, ...args], { encoding: 'utf8', timeout: 10000 });
+
+test('version command reports the current release', () => {
+  const r = run('version');
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /NOT3METQ Terminal 0\.3\.0/);
+});
+
+test('help command lists core commands', () => {
+  const r = run('help');
+  assert.equal(r.status, 0);
+  for (const name of ['setup','pair','commands','status','doctor','update']) assert.match(r.stdout, new RegExp('not3 .*'+name));
+});
+
+test('safe command catalogue is discoverable and contains diagnostics', () => {
+  const r = run('commands');
+  assert.equal(r.status, 0);
+  for (const name of ['hostname','whoami','ipconfigall','tasklist','netstat','services','firewall','defender','netadapters']) assert.match(r.stdout, new RegExp('^'+name+'\\s', 'm'));
+});
+
+test('arbitrary shell command is rejected', () => {
+  const r = run('run', 'format');
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /Arbitrary shell execution is disabled/);
+});
+
+test('CLI never includes destructive command mappings', async () => {
+  const source = await readFile(cli, 'utf8');
+  for (const command of ['shutdown','format','diskpart','reg delete','Remove-Item -Recurse']) assert.equal(source.toLowerCase().includes(command.toLowerCase()), false);
+});
