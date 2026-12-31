@@ -1,0 +1,58 @@
+# NOT3METQ Social Integrations
+
+This document defines the provider configuration contract. OAuth credentials must be stored only as Vercel/Render server-side environment variables. Never put provider secrets in Vite-prefixed variables, browser code, Git, issue comments, or chat.
+
+## Providers and callback URLs
+
+Use the production portal origin `https://not3metq-official-portal.vercel.app`.
+
+| Provider | OAuth callback URL | Required provider credentials |
+| --- | --- | --- |
+| Meta (Facebook + Instagram) | `https://not3metq-official-portal.vercel.app/api/integrations/meta/callback` | Meta App ID and App Secret |
+| X | `https://not3metq-official-portal.vercel.app/api/integrations/x/callback` | X OAuth 2.0 Client ID and Client Secret (if confidential client) |
+| Google / YouTube | `https://not3metq-official-portal.vercel.app/api/integrations/google/callback` | Google OAuth Client ID and Client Secret |
+
+Register the exact callback URL in each provider console. Local development callbacks should use a separate OAuth app or separately registered redirect URI.
+
+## Server environment variable names
+
+Add these only in the hosting provider's server-side Environment Variables panel:
+
+```dotenv
+INTEGRATION_STATE_SECRET=
+INTEGRATION_TOKEN_ENCRYPTION_KEY=
+
+META_CLIENT_ID=
+META_CLIENT_SECRET=
+META_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/meta/callback
+
+X_CLIENT_ID=
+X_CLIENT_SECRET=
+X_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/x/callback
+
+GOOGLE_OAUTH_CLIENT_ID=
+GOOGLE_OAUTH_CLIENT_SECRET=
+GOOGLE_OAUTH_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/google/callback
+```
+
+Generate independent high-entropy secrets for state signing and token encryption. The token encryption key must be 32 bytes, base64 encoded. Do not reuse Firebase credentials or Gemini API keys.
+
+## Requested permissions
+
+- Meta: request only the minimum permissions needed for the approved use case. Instagram account type, Meta app mode, business/page association, and app review can limit availability.
+- X: request least-privilege OAuth 2.0 scopes; write/post scopes require explicit user consent and applicable X API access.
+- Google/YouTube: begin with read-only YouTube scope. Request write scopes separately only if a clearly defined feature requires them.
+
+## Security and rollout checklist
+
+- Use authorization-code OAuth with state validation; use PKCE where required.
+- Keep access/refresh tokens server-side and encrypt them at rest.
+- Never return tokens to the browser or log token values.
+- Support disconnect/revocation and token refresh.
+- Require explicit user confirmation before publishing, posting, or changing account content.
+- Display a provider as connected only after the callback succeeds and a server-side connection record is stored.
+- Complete provider app verification/review and test with accounts authorised by the provider.
+
+## Current status
+
+This is a configuration contract, not a claim that provider OAuth is already live. Provider registrations, redirect allowlisting, backend callback/token persistence, UI controls, and end-to-end tests must all be completed before any provider is marked connected.
