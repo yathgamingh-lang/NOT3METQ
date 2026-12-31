@@ -119,7 +119,7 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
   let label: string | null = null;
   if (provider === 'meta') {
     const profile = await jsonRequest('https://graph.facebook.com/me?fields=id,name', {
-      headers: { Authorization: `Bearer ${decryptIntegrationToken(saved.accessTokenCiphertext)}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
     accountId = typeof profile['id'] === 'string' ? profile['id'] : null;
     const facebookName = typeof profile['name'] === 'string' ? profile['name'] : null;
@@ -171,9 +171,10 @@ export async function revokeOAuthConnection(userUid: string, provider: OAuthProv
   const { getIntegrationConnectionTokens, deleteIntegrationConnection } = await import('../db/queries.ts');
   const saved = await getIntegrationConnectionTokens(userUid, provider);
   if (!saved) return false;
+  const accessToken = decryptIntegrationToken(saved.accessTokenCiphertext);
   const tokenToRevoke = saved.refreshTokenCiphertext
     ? decryptIntegrationToken(saved.refreshTokenCiphertext)
-    : decryptIntegrationToken(saved.accessTokenCiphertext);
+    : accessToken;
   const cfg = config(provider);
   let response: Response;
   if (provider === 'meta') {
