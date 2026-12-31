@@ -1,0 +1,45 @@
+name: Publish NOT3METQ Terminal to npm
+
+on:
+  push:
+    tags:
+      - "not3metq-terminal-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terminal-cli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - name: Upgrade npm for trusted publishing
+        run: npm install --global npm@latest
+      - name: Verify package and tests
+        run: |
+          node --check bin/not3.js
+          npm test
+          npm pack --dry-run
+      - name: Skip if this exact version is already published
+        id: published
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if npm view "not3metq-terminal@${VERSION}" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "not3metq-terminal@${VERSION} is already on npm; skipping duplicate publish."
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish with npm provenance
+        if: steps.published.outputs.already == 'false'
+        run: npm publish --provenance --access public
