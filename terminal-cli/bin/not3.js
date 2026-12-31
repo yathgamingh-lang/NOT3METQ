@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { mkdir, readFile, writeFile, chmod } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
-const VERSION='0.4.1';
+const VERSION='0.4.2';
 const DIR=join(process.env.APPDATA||join(homedir(),'.config'),'NOT3METQ');
 const FILE=join(DIR,'config.json');
 const rl=createInterface({input:stdin,output:stdout});
@@ -55,9 +55,15 @@ async function unpair(){
   if(!current.pairedUid)return console.log('This terminal is not paired.');
   const confirm=await ask('Remove the locally saved portal link? Type UNPAIR: ');
   if(confirm.trim()!=='UNPAIR')return console.log('Cancelled.');
+  if(current.deviceToken){
+    let response;
+    try{response=await fetch('https://not3metq-official-portal.vercel.app/api/device/session',{method:'DELETE',headers:{'x-not3-device-token':current.deviceToken},signal:AbortSignal.timeout(12000)});}
+    catch{throw Error('Could not reach the portal. Local pairing was kept so you can retry unpair; revoke it from Profile → Connected Devices if needed.');}
+    if(!response.ok&&response.status!==401)throw Error('Server-side revocation failed (HTTP '+response.status+'). Local pairing was kept. Retry or revoke it in Profile → Connected Devices.');
+  }
   const next={...current};delete next.pairedUid;delete next.deviceToken;delete next.pairedAt;
   await save(next);
-  console.log('Local portal link removed. Your API key remains stored locally. Any server-side device access must be revoked from your signed-in portal account under Connected Devices; local removal alone does not revoke it.');
+  console.log('Terminal unpaired. Server-side device credential revoked (or already inactive). Your Gemini API key remains stored locally.');
 }
 async function askOnce(question){
   if(!question.trim())throw Error('Usage: not3 ask <your question>');
