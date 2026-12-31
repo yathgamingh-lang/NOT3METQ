@@ -22,6 +22,17 @@ import {
 } from '../lib/validation.ts';
 
 
+export async function getIntegrationConnections(userUid: string) {
+  const { integrationConnections } = await import('./schema.ts');
+  return db.select({
+    provider: integrationConnections.provider,
+    accountLabel: integrationConnections.accountLabel,
+    scopes: integrationConnections.scopes,
+    expiresAt: integrationConnections.expiresAt,
+    updatedAt: integrationConnections.updatedAt,
+  }).from(integrationConnections).where(eq(integrationConnections.userUid, userUid));
+}
+
 export async function createIntegrationOAuthState(params: {
   stateHash: string;
   userUid: string;
