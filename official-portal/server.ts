@@ -22,6 +22,8 @@ import {
   checkDevicePairingStorage,
   approveDevicePairing,
   pollDevicePairing,
+  listConnectedDevices,
+  revokeConnectedDevice,
   countAdmins,
   createAnnouncementAdmin,
   createProofSubmission,
@@ -160,6 +162,21 @@ export function createApp() {
       console.error('Device pairing poll failed:', error);
       res.status(500).json({ error: 'Unable to check terminal pairing.' });
     }
+  });
+
+  app.get('/api/devices', requireAuth, async (req: AuthRequest, res) => {
+    try { res.json({ devices: await listConnectedDevices(req.dbUser!.id) }); }
+    catch (error) { console.error('Device list failed:', error); res.status(500).json({ error: 'Unable to load connected devices.' }); }
+  });
+
+  app.delete('/api/devices/:id', requireAuth, async (req: AuthRequest, res) => {
+    const id = Number.parseInt(String(req.params['id']), 10);
+    if (!Number.isSafeInteger(id) || id <= 0) { res.status(400).json({ error: 'Invalid device ID.' }); return; }
+    try {
+      const revoked = await revokeConnectedDevice(req.dbUser!.id, id);
+      if (!revoked) { res.status(404).json({ error: 'Active device not found for this account.' }); return; }
+      res.json({ revoked: true });
+    } catch (error) { console.error('Device revocation failed:', error); res.status(500).json({ error: 'Unable to revoke device.' }); }
   });
 
   // Authenticated user profile & dashboard snapshot
