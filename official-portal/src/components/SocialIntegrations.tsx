@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react';
+import { Link2, Loader2, ShieldCheck } from 'lucide-react';
+import { fetchIntegrationStatusApi } from '../lib/api.ts';
+
+interface ProviderStatus {
+  provider: string;
+  configured: boolean;
+  missing: string[];
+  status: string;
+}
+interface IntegrationStatus {
+  sharedSecurityReady: boolean;
+  providers: ProviderStatus[];
+  note: string;
+}
+
+const LABELS: Record<string, string> = {
+  meta: 'Instagram + Facebook (Meta)',
+  x: 'X',
+  google: 'Google + YouTube',
+};
+
+export function SocialIntegrations() {
+  const [status, setStatus] = useState<IntegrationStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchIntegrationStatusApi()
+      .then((value) => { if (active) setStatus(value); })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load integration setup.');
+      });
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <section className="glass-surface rounded-2xl p-6 sm:p-8">
+      <div className="flex items-center gap-2.5">
+        <Link2 className="h-4 w-4 text-[#d4af37]" aria-hidden="true" />
+        <h3 className="font-display text-lg font-semibold text-[#f5f5f7]">Account Integrations</h3>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-[#a1a1aa]">
+        Configure provider OAuth credentials in hosting Environment Variables. This panel never displays secrets.
+      </p>
+      {error && <p className="mt-4 text-xs text-[#fca5a5]">{error}</p>}
+      {!status && !error && <p className="mt-4 flex items-center gap-2 text-xs text-[#a1a1aa]"><Loader2 className="h-3.5 w-3.5 animate-spin" />Checking server configuration…</p>}
+      {status && (
+        <div className="mt-5 space-y-4">
+          {status.providers.map((provider) => (
+            <div key={provider.provider} className="rounded-xl border border-white/10 bg-black/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-[#f5f5f7]">{LABELS[provider.provider] ?? provider.provider}</p>
+                <span className={provider.configured ? 'text-xs text-emerald-300' : 'text-xs text-[#f5c542]'}>
+                  {provider.configured ? 'Configuration present' : 'Setup required'}
+                </span>
+              </div>
+              {provider.missing.length > 0 && (
+                <p className="mt-2 break-words text-[11px] leading-relaxed text-[#a1a1aa]">
+                  Add: {provider.missing.join(', ')}
+                </p>
+              )}
+            </div>
+          ))}
+          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#a1a1aa]">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
+            {status.note} Credentials present does not mean an account is connected; OAuth callback and provider approval are separate steps.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
