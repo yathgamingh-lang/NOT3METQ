@@ -1,10 +1,10 @@
 {
   "name": "not3metq-terminal",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "NOT3METQ Terminal AI client and safe local diagnostics",
   "type": "module",
   "bin": {
-    "not3": "./bin/not3.js"
+    "not3": "bin/not3.js"
   },
   "engines": {
     "node": ">=20"
