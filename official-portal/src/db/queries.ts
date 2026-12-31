@@ -1112,3 +1112,13 @@ export async function validateConnectedDeviceToken(token: string) {
     return device ?? null;
   } catch (error) { wrapDbError('Failed to validate connected device', error); }
 }
+
+export async function revokeConnectedDeviceToken(token: string) {
+  try {
+    await db.execute(sql`CREATE TABLE IF NOT EXISTS connected_devices (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, device_name TEXT NOT NULL, platform TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created_at TIMESTAMP NOT NULL DEFAULT NOW(), last_seen_at TIMESTAMP NOT NULL DEFAULT NOW(), revoked_at TIMESTAMP)`);
+    const [updated] = await db.update(connectedDevices).set({ revokedAt: new Date() })
+      .where(and(eq(connectedDevices.tokenHash, hashPairingValue(token)), isNull(connectedDevices.revokedAt)))
+      .returning({ id: connectedDevices.id });
+    return Boolean(updated);
+  } catch (error) { wrapDbError('Failed to revoke connected device credential', error); }
+}
