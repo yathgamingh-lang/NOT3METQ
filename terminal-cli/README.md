@@ -51,6 +51,6 @@ The signed-in portal Profile page lists connected terminals and can revoke their
 
 ## Security and release notes
 
-The installer checks package identity, the expected version (0.4.3), and JavaScript syntax before replacing CLI files. It preserves existing local configuration and API-key data. The installer is not digitally signed and does not verify GitHub provenance attestations on the client.
+The installer checks package identity, the expected version (0.4.4), and JavaScript syntax before replacing CLI files. It preserves existing local configuration and API-key data. The installer is not digitally signed and does not verify GitHub provenance attestations on the client.
 
 The GitHub Actions workflow runs Windows CLI syntax/tests/smoke checks, package creation and provenance attestation, PowerShell installer syntax validation, and portal tests/lint/build. The npm package is published manually by the maintainer; GitHub Actions does not publish to npm. Publish a new version only after reviewing the release and running the test suite.
