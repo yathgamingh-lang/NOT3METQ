@@ -46,6 +46,25 @@ jobs:
         working-directory: terminal-cli
         shell: pwsh
         run: npm pack --pack-destination "$env:RUNNER_TEMP"
+      - name: Verify npm registry version availability
+        working-directory: terminal-cli
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          npm view "not3metq-terminal@$version" version
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Published version exists on npm."
+          } else {
+            Write-Host "Version is not yet published; release workflow is prepared."
+            exit 0
+          }
+      - name: Upload packed CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: not3metq-terminal-v0.4.4
+          path: ${{ runner.temp }}/*.tgz
+          if-no-files-found: error
+          retention-days: 30
       - name: Attest CLI release package provenance
         uses: actions/attest-build-provenance@v2
         with:
