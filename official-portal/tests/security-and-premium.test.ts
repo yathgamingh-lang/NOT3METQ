@@ -11,6 +11,7 @@ import {
 import { isAllowlistedAdmin } from '../src/lib/admin-auth.ts';
 import { isSafeExternalUrl } from '../src/lib/validation.ts';
 import { getIntegrationConfiguration } from '../src/lib/integration-config.ts';
+import { decryptIntegrationToken, encryptIntegrationToken } from '../src/lib/integration-token-crypto.ts';
 import { createApp } from '../server.ts';
 
 describe('Activation code security helpers', () => {
@@ -92,6 +93,26 @@ describe('URL and admin allowlist guards', () => {
   });
 });
 
+
+
+describe('Integration token encryption', () => {
+  it('round-trips tokens using authenticated AES-256-GCM encryption', () => {
+    const key = Buffer.alloc(32, 7).toString('base64');
+    const encrypted = encryptIntegrationToken('provider-access-token', key);
+    expect(encrypted).not.toContain('provider-access-token');
+    expect(encrypted.split('.')).toHaveLength(4);
+    expect(decryptIntegrationToken(encrypted, key)).toBe('provider-access-token');
+  });
+
+  it('rejects tampered ciphertext and invalid encryption keys', () => {
+    const key = Buffer.alloc(32, 9).toString('base64');
+    const encrypted = encryptIntegrationToken('refresh-token', key);
+    const parts = encrypted.split('.');
+    parts[3] = Buffer.from('tampered').toString('base64url');
+    expect(() => decryptIntegrationToken(parts.join('.'), key)).toThrow(/Unable to decrypt/);
+    expect(() => encryptIntegrationToken('token', 'bad-key')).toThrow(/32 random bytes/);
+  });
+});
 
 describe('OAuth integration configuration validation', () => {
   it('rejects missing and malformed shared secrets without exposing their values', () => {
