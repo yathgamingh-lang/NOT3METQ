@@ -7,6 +7,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 export const users = pgTable(
@@ -190,7 +191,7 @@ export const integrationConnections = pgTable(
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
   (table) => [
-    index('idx_integration_connections_user_provider').on(table.userUid, table.provider),
+    uniqueIndex('uq_integration_connections_user_provider').on(table.userUid, table.provider),
   ],
 );
 
