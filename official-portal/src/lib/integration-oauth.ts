@@ -161,3 +161,41 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
     expiresAt: expiresIn ? new Date(Date.now() + expiresIn * 1000) : null,
   });
 }
+
+
+export async function revokeOAuthConnection(userUid: string, provider: OAuthProvider): Promise<boolean> {
+  const { getIntegrationConnectionTokens, deleteIntegrationConnection } = await import('../db/queries.ts');
+  const saved = await getIntegrationConnectionTokens(userUid, provider);
+  if (!saved) return false;
+  const accessToken = decryptIntegrationToken(saved.accessTokenCiphertext);
+  const cfg = config(provider);
+  let response: Response;
+  if (provider === 'meta') {
+    response = await fetch('https://graph.facebook.com/me/permissions', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } else if (provider === 'x') {
+    const body = new URLSearchParams({
+      token: accessToken,
+      token_type_hint: 'access_token',
+      client_id: cfg.clientId,
+    });
+    response = await fetch('https://api.twitter.com/2/oauth2/revoke', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: `Basic ${Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString('base64')}`,
+      },
+      body,
+    });
+  } else {
+    response = await fetch('https://oauth2.googleapis.com/revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token: accessToken }),
+    });
+  }
+  if (!response.ok) throw new Error('Provider did not confirm token revocation; local connection was retained.');
+  return deleteIntegrationConnection(userUid, provider);
+}
