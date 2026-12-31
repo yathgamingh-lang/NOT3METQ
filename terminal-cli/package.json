@@ -1,6 +1,6 @@
 {
   "name": "not3metq-terminal",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "NOT3METQ Terminal AI client and safe local diagnostics",
   "type": "module",
   "bin": {
