@@ -171,3 +171,13 @@ export async function revokeConnectedDeviceApi(id: number): Promise<void> {
   const res = await authFetch('/api/devices/' + id, { method: 'DELETE' });
   await parseJsonOrThrow(res);
 }
+
+
+export async function fetchIntegrationStatusApi(): Promise<{
+  sharedSecurityReady: boolean;
+  providers: Array<{ provider: string; configured: boolean; missing: string[]; status: string }>;
+  note: string;
+}> {
+  const res = await authFetch('/api/integrations/status');
+  return parseJsonOrThrow(res);
+}
