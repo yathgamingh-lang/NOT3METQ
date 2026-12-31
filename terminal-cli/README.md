@@ -19,6 +19,7 @@ Open a **new CMD window**:
 ```cmd
 not3 setup
 not3 pair
+not3 commands
 not3 status
 not3 doctor
 not3
@@ -28,4 +29,4 @@ Requires Node.js 20+. `not3 setup` stores the Gemini API key locally in `%APPDAT
 
 `not3 pair` creates a five-minute, single-use pairing code, opens the NOT3METQ Portal, and waits for the signed-in user to confirm the device. The polling secret stays local to the terminal and is never put in the browser URL. Pairing stores the linked Firebase UID locally; it does not yet create a privileged remote command session or sync the Gemini key to the portal.
 
-Version 0.3.0 adds a discoverable safe Windows diagnostics catalogue. Run `not3 commands` to list it, or `not3 run <command>` to execute an allow-listed read-only diagnostic after typing `YES`. The catalogue includes system, process, network, disk, service, firewall, Defender, certificate, and startup summaries. It does not expose arbitrary shell execution or destructive system commands. AI suggestions are never auto-executed. Remote device session controls and a signed Windows installer are not implemented. The catalogue is curated and is not advertised as 10,000 commands.
+Version 0.3.0 adds `not3 ask <question>` for one-shot AI replies, `not3 unpair` to remove the locally saved portal link, and `not3 doctor --network` for a connectivity check. It also adds a discoverable safe Windows diagnostics catalogue. Run `not3 commands` to list it, or `not3 run <command>` to execute an allow-listed read-only diagnostic after typing `YES`. The catalogue includes system, process, network, disk, service, firewall, Defender, certificate, and startup summaries. It does not expose arbitrary shell execution or destructive system commands. AI suggestions are never auto-executed. Remote device session controls and a signed Windows installer are not implemented. The catalogue is curated and is not advertised as 10,000 commands.
