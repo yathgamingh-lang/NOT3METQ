@@ -37,6 +37,21 @@ GOOGLE_OAUTH_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integr
 
 Generate independent high-entropy secrets for state signing and token encryption. The token encryption key must be 32 bytes, base64 encoded. Do not reuse Firebase credentials or Gemini API keys.
 
+For a PowerShell-generated key, use:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+For the state secret, generate a separate random value with at least 32 bytes of entropy:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+Paste the two generated values directly into the hosting provider's environment-variable fields. Do not commit them to this repository. The status endpoint checks only whether each value has an acceptable format; it never returns the values.
+
+
 ## Requested permissions
 
 - Meta: request only the minimum permissions needed for the approved use case. Instagram account type, Meta app mode, business/page association, and app review can limit availability.
