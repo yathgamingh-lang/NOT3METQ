@@ -92,6 +92,8 @@ jobs:
         with:
           node-version: "24"
       - run: npm install
+      - name: Check production migration runner syntax
+        run: node --check scripts/migrate-social-integrations.mjs
       - run: npm test
       - run: npm run lint
       - run: npm run build
