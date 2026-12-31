@@ -100,7 +100,7 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
               NOT3METQ Terminal
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#a1a1aa]">
-              Windows terminal client with a Gemini-powered prompt interface. Install it from PowerShell, then configure your Gemini API key locally.
+              NOT3METQ AI terminal client by Yatharth Shrivastava under NOTQSHO. Includes Gemini-backed AI prompts, portal pairing, diagnostics, update support, and approved Windows system tools. The API key stays local.
             </p>
           </div>
           <div className="mt-5 rounded-xl border border-[#d4af37]/25 bg-black/30 p-4">
@@ -110,8 +110,8 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'Copied' : 'Copy install command'}
             </button>
-            <p className="mt-3 text-xs text-[#a1a1aa]">After installation, open CMD and run: not3 setup, not3 pair, then not3. Requires Node.js 20+.</p>
-            <p className="mt-2 text-xs text-[#fbbf24]">Early release: Portal-confirmed device pairing is available. The expanded command catalogue is still in development.</p>
+            <p className="mt-3 text-xs text-[#a1a1aa]">After installation, open CMD and run: not3 setup, not3 pair, not3 status, not3 doctor, then not3. Use not3 update for future updates. Requires Node.js 20+.</p>
+            <p className="mt-2 text-xs text-[#fbbf24]">Version 0.2.0: pairing, local diagnostics, updater, and a limited approved command set. Commands require explicit confirmation; no unrestricted shell execution.</p>
           </div>
           {settings.terminalLaunchLabel && (
             <p className="mt-4 border-t border-white/[0.08] pt-3 font-mono text-xs text-[#d4af37]">
