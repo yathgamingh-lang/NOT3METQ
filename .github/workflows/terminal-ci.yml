@@ -27,6 +27,9 @@ jobs:
         run: node --check terminal-cli/bin/not3.js
       - name: Check terminal CLI version command
         run: node terminal-cli/bin/not3.js version
+      - name: Run terminal CLI automated tests
+        working-directory: terminal-cli
+        run: npm test
       - name: Smoke-test terminal status and diagnostics
         run: |
           node terminal-cli/bin/not3.js status
