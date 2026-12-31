@@ -75,3 +75,22 @@ Before enabling OAuth routes, apply `src/db/migrations/0002_social_integrations.
 ## Current status
 
 This is a configuration contract, not a claim that provider OAuth is already live. Provider registrations, redirect allowlisting, backend callback/token persistence, UI controls, and end-to-end tests must all be completed before any provider is marked connected.
+
+
+## Implemented OAuth flow and current limitations
+
+The portal now has authenticated connect routes:
+
+- `GET /api/integrations/meta/connect`
+- `GET /api/integrations/x/connect`
+- `GET /api/integrations/google/connect`
+
+The matching callback routes are the redirect URIs listed above. OAuth state is random, hashed before storage, expires after ten minutes, and is consumed once. X and Google use PKCE. Access and refresh tokens are encrypted server-side with AES-256-GCM before storage. The authenticated status endpoint returns provider labels and connection metadata only; it never returns token ciphertext or plaintext.
+
+Before enabling this in production, apply `src/db/migrations/0002_social_integrations.sql` to the production database. Do not use Drizzle push against production without reviewing the proposed SQL and taking a backup.
+
+Important limitations:
+- Meta app review and business/page eligibility may be required for Instagram-related scopes. The current flow obtains a Meta user authorization; it does not yet enumerate or publish to Instagram accounts.
+- Provider token refresh, disconnect/revoke controls, and scheduled reauthorization are not implemented. Treat connections as experimental until those controls are added.
+- No posting, publishing, messaging, or account-management actions are enabled. OAuth authorization alone does not grant every provider permission.
+- ChatGPT consumer-account login is not part of this OAuth flow. An OpenAI API integration is separate and uses its own API credentials.
