@@ -42,4 +42,6 @@ jobs:
           fi
       - name: Publish with npm provenance
         if: steps.published.outputs.already == 'false'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --provenance --access public
