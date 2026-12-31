@@ -1,3 +1,12 @@
+export interface ConnectedDevice {
+  id: number;
+  deviceName: string;
+  platform: string;
+  createdAt: string;
+  lastSeenAt: string;
+  revokedAt: string | null;
+}
+
 export interface PortalUser {
   id: number;
   uid: string;
