@@ -25,12 +25,22 @@ not3 doctor
 not3
 ```
 
-Requires Node.js 20+. `not3 setup` stores the Gemini API key locally in `%APPDATA%\NOT3METQ\config.json`, with hidden terminal input and a current-user Windows ACL. Treat that file as a secret.
+Requires Node.js 20+. `not3 setup` stores the Gemini API key locally in `%APPDATA%\\NOT3METQ\\config.json`, with hidden terminal input and a current-user Windows ACL. Treat that file as a secret.
 
-`not3 pair` creates a five-minute, single-use pairing code, opens the NOT3METQ Portal, and waits for the signed-in user to confirm the device. The polling secret stays local to the terminal and is never put in the browser URL. Pairing stores the linked Firebase UID locally; it does not yet create a privileged remote command session or sync the Gemini key to the portal.
+## Commands and diagnostics
 
-Version 0.4.2 adds `not3 ask <question>` for one-shot AI replies, `not3 unpair` to remove the locally saved portal link, and `not3 doctor --network` for a connectivity check. It also expands the discoverable safe Windows diagnostics catalogue with additional read-only checks for ports, routes, USB/Bluetooth devices, printers, installed apps, updates, runtimes, BIOS, motherboard, and power configuration. Run `not3 commands` to list it, or `not3 run <command>` to execute an allow-listed read-only diagnostic after typing `YES`. The catalogue includes system, process, network, disk, service, firewall, Defender, certificate, and startup summaries. It does not expose arbitrary shell execution or destructive system commands. AI suggestions are never auto-executed. Server-side device revocation, remote device sessions, and signed installer verification are not implemented yet. The catalogue is curated and is not advertised as 10,000 commands.
+`not3 ask <question>` sends a one-shot prompt to the configured Gemini API. `not3 doctor --network` checks connectivity to the Google API host. The curated diagnostics catalogue includes read-only checks for ports, routes, USB/Bluetooth devices, printers, installed apps, updates, runtimes, BIOS, motherboard, power configuration, processes, disks, services, firewall, Defender, certificates, and startup summaries.
 
-## Connected device security
+Run `not3 commands` to list the catalogue, or `not3 run <command>` to execute an allow-listed read-only diagnostic after typing `YES`. Arbitrary shell execution and destructive system commands are disabled. AI suggestions are never auto-executed. The catalogue is curated and is not advertised as 10,000 commands.
 
-`not3 pair` now registers the terminal as a connected device after approval and stores a device credential locally alongside the account link. The signed-in portal Profile page lists linked terminals and can revoke them. `not3 status` checks whether its device credential is still active when online. Revocation invalidates that credential; it does not enable remote shell access or remote control.
+## Connected device pairing
+
+`not3 pair` creates a five-minute, single-use pairing code, opens the NOT3METQ Portal, and waits for the signed-in user to approve the device. The polling secret stays local to the terminal and is never put in the browser URL. After approval, the terminal receives a device credential once and stores it locally alongside the linked Firebase UID. The Gemini API key is not synced to the portal.
+
+The signed-in portal Profile page lists connected terminals and can revoke their credentials. `not3 status` checks the device credential when online. `not3 unpair` attempts server-side credential revocation before clearing local pairing data; if the server cannot confirm revocation, local pairing data is retained so the user can retry. Revocation disables the paired device credential. Pairing does **not** provide remote shell execution, remote control, or a privileged remote command session.
+
+## Security and release notes
+
+The installer checks package identity, the expected version (0.4.2), and JavaScript syntax before replacing CLI files. It preserves existing local configuration and API-key data. The installer is not digitally signed and does not verify GitHub provenance attestations on the client.
+
+The GitHub Actions workflow runs Windows CLI syntax/tests/smoke checks, package creation and provenance attestation, PowerShell installer syntax validation, and portal tests/lint/build. The npm package has not been published automatically; install using the official PowerShell installer until a manual npm release is made.
