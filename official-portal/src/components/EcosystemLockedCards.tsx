@@ -111,7 +111,7 @@ export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
               {copied ? 'Copied' : 'Copy install command'}
             </button>
             <p className="mt-3 text-xs text-[#a1a1aa]">After installation, open CMD and run: not3 setup, not3 pair, not3 commands, not3 status, not3 doctor, then not3. Also available: not3 ask &lt;question&gt;, not3 unpair, and not3 doctor --network. Use not3 update for future updates. Requires Node.js 20+.</p>
-            <p className="mt-2 text-xs text-[#fbbf24]">Version 0.4.1: Gemini-backed AI, secure account pairing, connected-device revocation, updater, and 66 curated safe diagnostics. Commands require explicit confirmation; arbitrary shell execution is disabled.</p>
+            <p className="mt-2 text-xs text-[#fbbf24]">Version 0.4.2: Gemini-backed AI, secure account pairing, connected-device revocation, updater, and 66 curated safe diagnostics. Commands require explicit confirmation; arbitrary shell execution is disabled.</p>
           </div>
           {settings.terminalLaunchLabel && (
             <p className="mt-4 border-t border-white/[0.08] pt-3 font-mono text-xs text-[#d4af37]">
