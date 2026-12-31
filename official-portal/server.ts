@@ -178,6 +178,23 @@ export function createApp() {
     });
   }
 
+  app.delete('/api/integrations/:provider', requireAuth, async (req: AuthRequest, res) => {
+    const provider = req.params['provider'];
+    if (!['meta', 'x', 'google'].includes(provider ?? '') || !req.dbUser) {
+      res.status(400).json({ error: 'Invalid integration provider.' });
+      return;
+    }
+    try {
+      const { deleteIntegrationConnection } = await import('./src/db/queries.ts');
+      const disconnected = await deleteIntegrationConnection(req.dbUser.uid, provider as 'meta' | 'x' | 'google');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ disconnected });
+    } catch (error) {
+      console.error('Integration disconnect failed:', error);
+      res.status(500).json({ error: 'Unable to disconnect integration.' });
+    }
+  });
+
   // Short-lived terminal pairing. The poll secret is never placed in the browser URL.
   app.post('/api/device-pairings', async (_req, res) => {
     try {
