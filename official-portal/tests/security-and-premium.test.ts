@@ -195,9 +195,11 @@ describe('Authentication-protected Express API routes', () => {
     expect(body.status).toBe('ok');
   });
 
-  it('blocks unauthenticated access to /api/me', async () => {
+  it('blocks unauthenticated access to account and integration status', async () => {
     const res = await fetch(`${baseUrl}/api/me`);
     expect(res.status).toBe(401);
+    const integrationRes = await fetch(`${baseUrl}/api/integrations/status`);
+    expect(integrationRes.status).toBe(401);
   });
 
   it('blocks unauthenticated access to /api/premium/status and proof submission', async () => {
