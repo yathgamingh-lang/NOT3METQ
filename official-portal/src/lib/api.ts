@@ -161,3 +161,13 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
+
+export async function fetchConnectedDevicesApi(): Promise<{ devices: import('../types/portal.ts').ConnectedDevice[] }> {
+  const res = await authFetch('/api/devices');
+  return parseJsonOrThrow(res);
+}
+
+export async function revokeConnectedDeviceApi(id: number): Promise<void> {
+  const res = await authFetch('/api/devices/' + id, { method: 'DELETE' });
+  await parseJsonOrThrow(res);
+}
