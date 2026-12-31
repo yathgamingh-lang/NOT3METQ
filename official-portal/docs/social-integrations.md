@@ -94,3 +94,16 @@ Important limitations:
 - Provider token refresh and scheduled reauthorization are not implemented. The portal's Disconnect control asks Meta, X, or Google to revoke the stored access token before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
 - No posting, publishing, messaging, or account-management actions are enabled. OAuth authorization alone does not grant every provider permission.
 - ChatGPT consumer-account login is not part of this OAuth flow. An OpenAI API integration is separate and uses its own API credentials.
+
+
+### Apply the production database migration
+
+The portal includes a transactional migration runner. From `official-portal/`, with the production database URL supplied only through your shell environment:
+
+```powershell
+$env:DATABASE_URL = "YOUR_DATABASE_URL"
+npm run db:migrate:social
+Remove-Item Env:DATABASE_URL
+```
+
+The runner applies only `src/db/migrations/0002_social_integrations.sql` in a transaction and rolls back on failure. Do not paste the database URL into chat, source files, or commits. After the command succeeds, verify the portal's readiness endpoint and then test OAuth with an approved provider app.
