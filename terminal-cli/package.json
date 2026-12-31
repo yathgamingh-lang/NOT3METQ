@@ -11,5 +11,22 @@
   },
   "scripts": {
     "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yathgamingh-lang/NOT3METQ.git",
+    "directory": "terminal-cli"
+  },
+  "homepage": "https://github.com/yathgamingh-lang/NOT3METQ/tree/main/terminal-cli",
+  "bugs": {
+    "url": "https://github.com/yathgamingh-lang/NOT3METQ/issues"
+  },
+  "license": "MIT",
+  "files": [
+    "bin/",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
