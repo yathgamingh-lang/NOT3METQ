@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS integration_connections (
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
-CREATE INDEX IF NOT EXISTS idx_integration_connections_user_provider
+CREATE UNIQUE INDEX IF NOT EXISTS uq_integration_connections_user_provider
   ON integration_connections(user_uid, provider);
 
 CREATE TABLE IF NOT EXISTS integration_oauth_states (
