@@ -206,3 +206,51 @@ export async function revokeOAuthConnection(userUid: string, provider: OAuthProv
   if (!response.ok) throw new Error('Provider did not confirm token revocation; local connection was retained.');
   return deleteIntegrationConnection(userUid, provider);
 }
+
+
+export async function refreshOAuthConnection(userUid: string, provider: OAuthProvider): Promise<boolean> {
+  const { getIntegrationConnectionTokens, updateIntegrationConnectionTokens } = await import('../db/queries.ts');
+  const saved = await getIntegrationConnectionTokens(userUid, provider);
+  if (!saved) return false;
+  if (!saved.expiresAt || saved.expiresAt.getTime() > Date.now() + 5 * 60 * 1000) return true;
+  if (provider === 'meta') {
+    throw new Error('Meta access tokens require provider-specific reauthorization; automatic refresh is not supported.');
+  }
+  if (!saved.refreshTokenCiphertext) {
+    throw new Error('This provider did not issue a refresh token. Reconnect the account.');
+  }
+
+  const cfg = config(provider);
+  const refreshToken = decryptIntegrationToken(saved.refreshTokenCiphertext);
+  const endpoint = provider === 'x'
+    ? 'https://api.twitter.com/2/oauth2/token'
+    : 'https://oauth2.googleapis.com/token';
+  const body = new URLSearchParams({
+    grant_type: 'refresh_token',
+    refresh_token: refreshToken,
+    client_id: cfg.clientId,
+  });
+  if (provider === 'google') body.set('client_secret', cfg.clientSecret);
+  const auth = provider === 'x'
+    ? `Basic ${Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString('base64')}`
+    : undefined;
+  const token = await jsonRequest(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(auth ? { Authorization: auth } : {}) },
+    body,
+  });
+  const accessToken = typeof token['access_token'] === 'string' ? token['access_token'] : '';
+  if (!accessToken) throw new Error('Provider did not return a refreshed access token.');
+  const newRefreshToken = typeof token['refresh_token'] === 'string'
+    ? token['refresh_token']
+    : refreshToken;
+  const expiresIn = typeof token['expires_in'] === 'number' ? token['expires_in'] : null;
+  await updateIntegrationConnectionTokens({
+    userUid,
+    provider,
+    accessTokenCiphertext: encryptIntegrationToken(accessToken),
+    refreshTokenCiphertext: encryptIntegrationToken(newRefreshToken),
+    expiresAt: expiresIn ? new Date(Date.now() + expiresIn * 1000) : null,
+  });
+  return true;
+}
