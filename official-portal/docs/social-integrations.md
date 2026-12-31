@@ -74,7 +74,7 @@ Before enabling OAuth routes, apply `src/db/migrations/0002_social_integrations.
 
 ## Current status
 
-This is a configuration contract, not a claim that provider OAuth is already live. Provider registrations, redirect allowlisting, backend callback/token persistence, UI controls, and end-to-end tests must all be completed before any provider is marked connected.
+The server-side OAuth routes, state validation, encrypted token persistence, connection status UI, refresh/revoke controls, and unauthenticated-route tests are implemented in source. They are **not yet production-verified**: production secrets, migration 0002, provider app approvals, and real account authorization must be completed first. The UI marks an account connected only after a successful callback stores its encrypted token record.
 
 
 ## Implemented OAuth flow and current limitations
