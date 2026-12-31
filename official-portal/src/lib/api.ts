@@ -181,3 +181,9 @@ export async function fetchIntegrationStatusApi(): Promise<{
   const res = await authFetch('/api/integrations/status');
   return parseJsonOrThrow(res);
 }
+
+export async function disconnectIntegrationApi(provider: string): Promise<void> {
+  const res = await authFetch(`/api/integrations/${encodeURIComponent(provider)}`, { method: 'DELETE' });
+  await parseJsonOrThrow(res);
+}
+
