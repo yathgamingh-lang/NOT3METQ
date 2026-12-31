@@ -4,6 +4,7 @@ import { db } from './index.ts';
 import {
   activationCodes,
   devicePairings,
+  connectedDevices,
   announcements,
   auditLogs,
   notifications,
@@ -1049,8 +1050,54 @@ export async function pollDevicePairing(code: string, pollSecret: string) {
       .where(and(eq(devicePairings.id, pairing.id), eq(devicePairings.status, 'approved'), isNull(devicePairings.consumedAt)))
       .returning({ id: devicePairings.id });
     if (!consumed) return { status: 'expired' as const };
-    return { status: 'approved' as const, uid: pairing.approvedUid };
+    const deviceToken = randomBytes(32).toString('base64url');
+    const owner = await db.select({ id: users.id }).from(users).where(eq(users.uid, pairing.approvedUid)).limit(1);
+    if (!owner[0]) throw new Error('Paired account was not found.');
+    await db.execute(sql`CREATE TABLE IF NOT EXISTS connected_devices (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      device_name TEXT NOT NULL,
+      platform TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      last_seen_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      revoked_at TIMESTAMP
+    )`);
+    await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_connected_devices_user_id ON connected_devices (user_id)`);
+    await db.insert(connectedDevices).values({
+      userId: owner[0].id,
+      deviceName: 'NOT3METQ Terminal',
+      platform: 'CLI',
+      tokenHash: hashPairingValue(deviceToken),
+    });
+    return { status: 'approved' as const, uid: pairing.approvedUid, deviceToken };
   } catch (error) {
     wrapDbError('Failed to poll device pairing', error);
   }
+}
+
+export async function listConnectedDevices(userId: number) {
+  try {
+    await db.execute(sql`CREATE TABLE IF NOT EXISTS connected_devices (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      device_name TEXT NOT NULL,
+      platform TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      last_seen_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      revoked_at TIMESTAMP
+    )`);
+    return await db.select({ id: connectedDevices.id, deviceName: connectedDevices.deviceName, platform: connectedDevices.platform, createdAt: connectedDevices.createdAt, lastSeenAt: connectedDevices.lastSeenAt, revokedAt: connectedDevices.revokedAt })
+      .from(connectedDevices).where(eq(connectedDevices.userId, userId)).orderBy(desc(connectedDevices.createdAt));
+  } catch (error) { wrapDbError('Failed to list connected devices', error); }
+}
+
+export async function revokeConnectedDevice(userId: number, deviceId: number) {
+  try {
+    const [updated] = await db.update(connectedDevices).set({ revokedAt: new Date() })
+      .where(and(eq(connectedDevices.id, deviceId), eq(connectedDevices.userId, userId), isNull(connectedDevices.revokedAt)))
+      .returning({ id: connectedDevices.id });
+    return Boolean(updated);
+  } catch (error) { wrapDbError('Failed to revoke connected device', error); }
 }
