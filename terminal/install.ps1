@@ -48,7 +48,7 @@ finally {
   Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue
 }
 ) { throw "Downloaded package version is invalid." }
-  if ($Manifest.version -ne "0.4.0") { throw "Installer expected the reviewed 0.4.0 package, but received $($Manifest.version). Existing installation was not changed." }
+  if ($Manifest.version -ne "0.4.1") { throw "Installer expected the reviewed 0.4.1 package, but received $($Manifest.version). Existing installation was not changed." }
   & node --check $TempCli
   if ($LASTEXITCODE -ne 0) { throw "Downloaded terminal JavaScript failed syntax validation. Existing installation was not changed." }
 
