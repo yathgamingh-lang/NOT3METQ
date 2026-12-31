@@ -120,8 +120,20 @@ export function createApp() {
   app.get('/api/integrations/status', requireAuth, async (_req, res) => {
     try {
       const { getIntegrationConfiguration } = await import('./src/lib/integration-config.ts');
+      const { getIntegrationConnections } = await import('./src/db/queries.ts');
+      const configuration = getIntegrationConfiguration();
+      const connections = await getIntegrationConnections(req.dbUser!.uid);
       res.setHeader('Cache-Control', 'private, no-store');
-      res.json(getIntegrationConfiguration());
+      res.json({
+        ...configuration,
+        connections: connections.map((connection) => ({
+          provider: connection.provider,
+          accountLabel: connection.accountLabel,
+          scopes: connection.scopes,
+          expiresAt: connection.expiresAt,
+          updatedAt: connection.updatedAt,
+        })),
+      });
     } catch (error) {
       console.error('Integration configuration status failed:', error);
       res.status(500).json({ error: 'Unable to load integration configuration status.' });
