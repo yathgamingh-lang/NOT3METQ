@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { fetchIntegrationStatusApi } from '../lib/api.ts';
+import { disconnectIntegrationApi, fetchIntegrationStatusApi } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -24,6 +24,7 @@ const LABELS: Record<string, string> = {
 export function SocialIntegrations() {
   const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busyProvider, setBusyProvider] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +35,20 @@ export function SocialIntegrations() {
       });
     return () => { active = false; };
   }, []);
+
+  async function disconnect(provider: string) {
+    if (!window.confirm(`Disconnect ${LABELS[provider] ?? provider} from NOT3METQ?`)) return;
+    setBusyProvider(provider);
+    setError(null);
+    try {
+      await disconnectIntegrationApi(provider);
+      setStatus(await fetchIntegrationStatusApi());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to disconnect account.');
+    } finally {
+      setBusyProvider(null);
+    }
+  }
 
   return (
     <section className="glass-surface rounded-2xl p-6 sm:p-8">
@@ -64,9 +79,17 @@ export function SocialIntegrations() {
                 </p>
               )}
               {status.connections?.filter((item) => item.provider === provider.provider).map((connection) => (
-                <p key={connection.provider} className="mt-2 text-[11px] text-[#a1a1aa]">
-                  Connected as {connection.accountLabel || 'Authorized account'}
-                </p>
+                <div key={connection.provider} className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-[#a1a1aa]">Connected as {connection.accountLabel || 'Authorized account'}</p>
+                  <button
+                    type="button"
+                    onClick={() => void disconnect(provider.provider)}
+                    disabled={busyProvider === provider.provider}
+                    className="rounded-lg border border-white/15 px-3 py-1.5 text-[11px] text-[#d4d4d8] transition hover:bg-white/10 disabled:opacity-50"
+                  >
+                    {busyProvider === provider.provider ? 'Disconnecting…' : 'Disconnect'}
+                  </button>
+                </div>
               ))}
               {provider.configured && !status.connections?.some((item) => item.provider === provider.provider) && (
                 <a
