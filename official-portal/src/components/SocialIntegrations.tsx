@@ -12,6 +12,7 @@ interface IntegrationStatus {
   sharedSecurityReady: boolean;
   providers: ProviderStatus[];
   note: string;
+  connections?: Array<{ provider: string; accountLabel: string | null; expiresAt: string | null; updatedAt: string }>;
 }
 
 const LABELS: Record<string, string> = {
@@ -51,8 +52,10 @@ export function SocialIntegrations() {
             <div key={provider.provider} className="rounded-xl border border-white/10 bg-black/20 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium text-[#f5f5f7]">{LABELS[provider.provider] ?? provider.provider}</p>
-                <span className={provider.configured ? 'text-xs text-emerald-300' : 'text-xs text-[#f5c542]'}>
-                  {provider.configured ? 'Configuration present' : 'Setup required'}
+                <span className={status.connections?.some((item) => item.provider === provider.provider) ? 'text-xs text-emerald-300' : provider.configured ? 'text-xs text-[#f5c542]' : 'text-xs text-[#f5c542]'}>
+                  {status.connections?.some((item) => item.provider === provider.provider)
+                    ? 'Account connected'
+                    : provider.configured ? 'Ready to connect' : 'Setup required'}
                 </span>
               </div>
               {provider.missing.length > 0 && (
@@ -60,7 +63,12 @@ export function SocialIntegrations() {
                   Add: {provider.missing.join(', ')}
                 </p>
               )}
-              {provider.configured && (
+              {status.connections?.filter((item) => item.provider === provider.provider).map((connection) => (
+                <p key={connection.provider} className="mt-2 text-[11px] text-[#a1a1aa]">
+                  Connected as {connection.accountLabel || 'Authorized account'}
+                </p>
+              ))}
+              {provider.configured && !status.connections?.some((item) => item.provider === provider.provider) && (
                 <a
                   href={`/api/integrations/${provider.provider}/connect`}
                   className="mt-3 inline-flex items-center rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-2 text-xs font-medium text-[#f5d77a] transition hover:bg-[#d4af37]/20 focus:outline-none focus:ring-2 focus:ring-[#d4af37]"
@@ -72,7 +80,7 @@ export function SocialIntegrations() {
           ))}
           <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#a1a1aa]">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
-            {status.note} Credentials present does not mean an account is connected. Connect opens the provider's authorization page; account access depends on provider approval and the production database migration.
+            {status.note} Connected status is based on an encrypted server-side token record. Token refresh and disconnect controls are not available yet; do not revoke provider access until these controls are implemented.
           </p>
         </div>
       )}
