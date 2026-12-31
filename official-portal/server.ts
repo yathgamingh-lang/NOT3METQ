@@ -117,7 +117,7 @@ export function createApp() {
   });
 
   // Reports only whether server-side OAuth configuration is present; never returns credentials.
-  app.get('/api/integrations/status', requireAuth, async (_req, res) => {
+  app.get('/api/integrations/status', requireAuth, async (req: AuthRequest, res) => {
     try {
       const { getIntegrationConfiguration } = await import('./src/lib/integration-config.ts');
       const { getIntegrationConnections } = await import('./src/db/queries.ts');
