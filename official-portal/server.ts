@@ -116,6 +116,18 @@ export function createApp() {
     }
   });
 
+  // Reports only whether server-side OAuth configuration is present; never returns credentials.
+  app.get('/api/integrations/status', requireAuth, async (_req, res) => {
+    try {
+      const { getIntegrationConfiguration } = await import('./src/lib/integration-config.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json(getIntegrationConfiguration());
+    } catch (error) {
+      console.error('Integration configuration status failed:', error);
+      res.status(500).json({ error: 'Unable to load integration configuration status.' });
+    }
+  });
+
   // Short-lived terminal pairing. The poll secret is never placed in the browser URL.
   app.post('/api/device-pairings', async (_req, res) => {
     try {
