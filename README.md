@@ -7,10 +7,10 @@
 **Organization: NOTQSHO · Developer: Yatharth Shrivastava**
 
 [![Official Portal](https://img.shields.io/badge/Official-Portal-171923?style=for-the-badge)](https://not3metq-official-portal.vercel.app)
-[![Terminal](https://img.shields.io/badge/Terminal-v0.4.2-D4AF37?style=for-the-badge)](https://github.com/yathgamingh-lang/NOT3METQ/tree/main/terminal-cli)
+[![Terminal](https://img.shields.io/badge/Terminal-v0.4.5-D4AF37?style=for-the-badge)](https://www.npmjs.com/package/not3metq-terminal)
 [![Source](https://img.shields.io/badge/Source-GitHub-181717?style=for-the-badge&logo=github)](https://github.com/yathgamingh-lang/NOT3METQ)
 
-[Official portal](https://not3metq-official-portal.vercel.app) · [Terminal source](https://github.com/yathgamingh-lang/NOT3METQ/tree/main/terminal-cli) · [GitHub Actions](https://github.com/yathgamingh-lang/NOT3METQ/actions)
+[Official portal](https://not3metq-official-portal.vercel.app) · [npm package](https://www.npmjs.com/package/not3metq-terminal) · [Terminal source](https://github.com/yathgamingh-lang/NOT3METQ/tree/main/terminal-cli) · [GitHub Actions](https://github.com/yathgamingh-lang/NOT3METQ/actions)
 
 </div>
 
@@ -23,7 +23,7 @@ NOT3METQ is the NOTQSHO software ecosystem maintained by **Yatharth Shrivastava*
 | Component | Purpose |
 | --- | --- |
 | Official portal | Account profile, membership information, announcements, developer information, release links, and terminal pairing |
-| NOT3METQ Terminal v0.4.2 | Gemini-backed AI prompts, account pairing, connected-device management, and curated Windows diagnostics |
+| NOT3METQ Terminal v0.4.5 | Gemini-backed AI prompts, account pairing, connected-device management, and curated Windows diagnostics |
 | Connected Devices | View linked terminals in the signed-in profile and revoke device credentials |
 | Windows desktop assistant | Separate desktop source and build workflows under `desktop-app/` |
 
@@ -37,7 +37,13 @@ The portal uses Firebase authentication and the configured server database for a
 
 **Requirements:** Windows, Node.js 20 or newer, and a Google AI Studio API key for AI prompts.
 
-Install from PowerShell:
+Install from npm:
+
+```cmd
+npm install -g not3metq-terminal@0.4.5
+```
+
+Or install from PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/yathgamingh-lang/NOT3METQ/main/terminal/install.ps1 | iex
@@ -64,7 +70,24 @@ not3
 
 The current AI backend is the Google Gemini API. NOT3METQ AI is the product identity; NOTQSHO is the organization and Yatharth Shrivastava is the developer. The underlying foundation model is not claimed as trained or owned by NOTQSHO.
 
-The installer checks package identity, the expected release version, and JavaScript syntax before replacing the CLI files. It is not digitally signed and does not currently verify GitHub provenance attestations on the client.
+The Windows installer checks package identity, the expected release version, and JavaScript syntax before replacing the CLI files. It is not digitally signed and does not currently verify GitHub provenance attestations on the client.
+
+## Account integrations: actual scope
+
+The portal contains server-side OAuth scaffolding for Meta, X, and Google/YouTube. It stores OAuth tokens encrypted on the server and provides connection status, refresh where supported, and disconnect controls. A provider is not connected until its credentials are configured and a user completes the provider authorization flow.
+
+| Service | Current capability | Not included |
+| --- | --- | --- |
+| Google / YouTube | Google OAuth identity and read-only YouTube channel lookup | Uploading videos, channel changes, or other write actions |
+| Facebook / Meta | Meta OAuth profile lookup and attempted linked Instagram business-account lookup | Facebook Page publishing, Instagram publishing, messaging, or account management |
+| Instagram | Linked-account lookup through Meta where permissions and account eligibility allow it | Publishing or messaging |
+| X | OAuth profile lookup and refresh-token support | Posting or account management |
+| GitHub | Public repository search in the terminal | GitHub account OAuth, private repository access, or repository writes |
+| Chrome | No browser extension or Chrome account integration is included | Browser automation or Chrome profile access |
+| ChatGPT / OpenAI | Not connected to a consumer ChatGPT account | OpenAI API integration is separate and is not currently configured |
+| Google AI Studio | Gemini API usage through a user-provided API key in the terminal | Controlling the AI Studio website or its UI |
+
+OAuth requires provider-owned app credentials, exact callback registration, any required provider review, and explicit account authorization. Keep credentials in the hosting provider's server-side environment settings; never add them to browser variables, Git, issue comments, or chat. Read [the integration setup guide](official-portal/docs/social-integrations.md) before enabling providers.
 
 ## Repository layout
 
@@ -107,6 +130,7 @@ The GitHub Actions workflow runs Windows CLI checks, packaging/provenance attest
 - Never commit API keys, Firebase service credentials, database URLs, activation codes, or user tokens.
 - The Gemini API key is stored locally by the terminal and is not sent to the portal.
 - Device credentials are stored hashed in the portal database; the raw credential is returned to the paired terminal once.
+- OAuth access and refresh tokens are encrypted server-side; disconnect attempts provider-side revocation before removing the local encrypted record.
 - Revoking a device invalidates its credential. This does not grant or provide remote shell access.
 - The Windows installer is currently unsigned. Verify the source and inspect the script before running it.
 
@@ -115,4 +139,3 @@ The GitHub Actions workflow runs Windows CLI checks, packaging/provenance attest
 **Product:** NOT3METQ  
 **Organization:** NOTQSHO  
 **Developer:** Yatharth Shrivastava
-
