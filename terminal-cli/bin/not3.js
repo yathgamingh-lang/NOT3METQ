@@ -53,21 +53,21 @@ async function pairDevice(){
 async function showStatus(){
   let c={};let configState='missing';
   try{c=JSON.parse(await readFile(FILE,'utf8'));configState='readable'}catch(e){if(e.code==='ENOENT')configState='missing';else configState='invalid JSON'}
-  console.log('\\nNOT3METQ STATUS');
+  console.log('\nNOT3METQ STATUS');
   console.log('Version: '+VERSION);
   console.log('Node.js: '+process.version);
   console.log('Platform: '+process.platform);
   console.log('Config: '+configState);
   console.log('Gemini key: '+(typeof c.geminiApiKey==='string'&&c.geminiApiKey.trim()?'configured (hidden)':'not configured'));
   console.log('Portal pairing: '+(c.pairedUid?'linked':'not linked'));
-  console.log('API key is stored locally and is not sent to the portal.\\n');
+  console.log('API key is stored locally and is not sent to the portal.\n');
 }
 async function doctor(){
-  console.log('\\nNOT3METQ DIAGNOSTICS');
+  console.log('\nNOT3METQ DIAGNOSTICS');
   console.log((Number(process.versions.node.split('.')[0])>=20?'[OK]':'[FAIL]')+' Node.js 20+ requirement ('+process.version+')');
   console.log((process.platform==='win32'?'[OK]':'[INFO]')+' Platform: '+process.platform);
   try{const raw=await readFile(FILE,'utf8');const c=JSON.parse(raw);console.log('[OK] Config file is readable JSON');console.log((typeof c.geminiApiKey==='string'&&c.geminiApiKey.trim()?'[OK]':'[WARN]')+' Gemini API key '+(c.geminiApiKey?'is configured (value hidden)':'is not configured'));console.log((c.pairedUid?'[OK]':'[INFO]')+' Portal pairing '+(c.pairedUid?'is linked':'is not linked'));}catch(e){console.log((e.code==='ENOENT'?'[WARN]':'[FAIL]')+' Config '+(e.code==='ENOENT'?'not found — run not3 setup':'could not be parsed — check '+FILE));}
-  console.log('\\nDiagnostics never print your API key.\\n');
+  console.log('\nDiagnostics never print your API key.\n');
 }
 async function update(){
   if(process.platform!=='win32')throw Error('Automatic update is currently supported on Windows only. Use the official installer in the README.');
