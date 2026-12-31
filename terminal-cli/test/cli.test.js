@@ -13,6 +13,15 @@ test('version command reports the current release', () => {
   assert.match(r.stdout, /NOT3METQ Terminal 0\.4\.4/);
 });
 
+test('release metadata stays aligned across CLI package, source, and installer', async () => {
+  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  const source = await readFile(cli, 'utf8');
+  const installer = await readFile(new URL('../../terminal/install.ps1', import.meta.url), 'utf8');
+  assert.equal(pkg.version, '0.4.4');
+  assert.match(source, /const VERSION\s*=\s*['"]0\.4\.4['"]/);
+  assert.match(installer, /0\.4\.4/);
+});
+
 test('help command lists core commands', () => {
   const r = run('help');
   assert.equal(r.status, 0);
