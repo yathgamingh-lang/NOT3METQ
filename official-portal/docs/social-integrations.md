@@ -43,6 +43,10 @@ Generate independent high-entropy secrets for state signing and token encryption
 - X: request least-privilege OAuth 2.0 scopes; write/post scopes require explicit user consent and applicable X API access.
 - Google/YouTube: begin with read-only YouTube scope. Request write scopes separately only if a clearly defined feature requires them.
 
+## Database migration
+
+Before enabling OAuth routes, apply `src/db/migrations/0002_social_integrations.sql` to the portal PostgreSQL database. The migration creates per-user provider connection storage and one-time OAuth state storage. Do not mark a provider active until the callback has been validated and tokens have been encrypted with the configured 32-byte key.
+
 ## Security and rollout checklist
 
 - Use authorization-code OAuth with state validation; use PKCE where required.
