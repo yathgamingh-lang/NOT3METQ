@@ -158,6 +158,21 @@ export const devicePairings = pgTable(
   ],
 );
 
+export const connectedDevices = pgTable(
+  'connected_devices',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    deviceName: text('device_name').notNull(),
+    platform: text('platform').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    lastSeenAt: timestamp('last_seen_at').defaultNow().notNull(),
+    revokedAt: timestamp('revoked_at'),
+  },
+  (table) => [index('idx_connected_devices_user_id').on(table.userId)],
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   submissions: many(proofSubmissions),
   activationCodes: many(activationCodes),
