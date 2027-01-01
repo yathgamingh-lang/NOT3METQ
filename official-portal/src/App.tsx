@@ -233,8 +233,8 @@ export default function App() {
   }
 
   if (!meData) return null;
-  if (!meData.mfa?.complete && (meData.mfa.enforcementActive || securityOpen)) return <SecuritySetup user={meData.user} status={meData.mfa} onComplete={loadMe} onSkip={() => setSecurityOpen(false)} />;
-  if (!meData.mfa.sessionVerified) return <SecurityLoginChallenge user={meData.user} onComplete={loadMe} />;
+  if (!meData.mfa?.complete && securityOpen) return <SecuritySetup user={meData.user} status={meData.mfa} onComplete={loadMe} onSkip={() => setSecurityOpen(false)} />;
+  if (meData.mfa.authenticatorEnabled && meData.mfa.sessionVerified === false) return <SecurityLoginChallenge user={meData.user} onComplete={loadMe} />;
 
   const unreadCount = meData.notifications.filter((n) => !n.isRead).length;
   const activeSettings = meData.portalSettings ?? releaseSettings;
@@ -428,7 +428,7 @@ export default function App() {
       >
         {!meData.mfa.complete && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4">
-            <div><p className="text-sm font-semibold text-white">Protect your NOT3METQ account</p><p className="mt-1 text-xs text-zinc-400">Authenticator setup is required by 20 January 2027.</p></div>
+            <div><p className="text-sm font-semibold text-white">Protect your NOT3METQ account</p><p className="mt-1 text-xs text-zinc-400">Add an optional extra layer of sign-in protection to your account.</p></div>
             <button type="button" onClick={() => setSecurityOpen(true)} className="min-h-10 rounded-xl bg-white px-4 text-xs font-semibold text-black">Set up authenticator</button>
           </div>
         )}
