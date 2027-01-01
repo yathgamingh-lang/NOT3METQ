@@ -71,6 +71,23 @@ The server-side Google and GitHub OAuth routes, state validation, encrypted toke
 
 The source contains Google and GitHub OAuth configuration support. Environment-variable presence and successful authorization must be checked independently; no live account connection is assumed. Google OAuth now requests YouTube account-management, force-SSL management, and read-only analytics scopes. Existing Google connections must reconnect to grant the expanded permissions.
 
+## YouTube API routes
+
+All routes below require the signed-in Firebase user and use that user's encrypted Google OAuth grant on the server:
+
+- `GET /api/youtube/channel` — channel details.
+- `GET /api/youtube/videos` — recent uploads from the channel's uploads playlist.
+- `GET /api/youtube/playlists` — owned playlists.
+- `GET /api/youtube/videos/:id/comments` — comments for an owned video.
+- `GET /api/youtube/analytics?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` — aggregate channel analytics.
+- `PATCH /api/youtube/videos/:id` — title, description, tags, category and privacy.
+- `POST /api/youtube/uploads/session` — creates a resumable upload session; the browser sends the selected file directly to Google's short-lived upload URL, so large video bytes do not pass through the Vercel function.
+- `DELETE /api/youtube/videos/:id` — requires explicit confirmation.
+- `PATCH /api/youtube/playlists/:id` and `DELETE /api/youtube/playlists/:id` — playlist metadata/privacy and deletion.
+- `POST /api/youtube/comments/:id/moderation` and `DELETE /api/youtube/comments/:id` — moderation and deletion; deletion requires explicit confirmation.
+
+The short-lived resumable upload URL is a narrowly scoped upload capability. It is returned only to the authenticated browser request, is not persisted or logged by the portal, and is not the Google OAuth access token.
+
 ## Implemented OAuth flow and current limitations
 
 The portal has authenticated connect routes:
