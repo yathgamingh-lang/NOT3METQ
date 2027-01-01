@@ -66,6 +66,10 @@ export async function getMfaStatus(uid: string) {
   };
 }
 export async function sendMfaEmailCode(uid: string, email: string) {
+  const current = await rowFor(uid);
+  if (current?.['enabled_at']) throw new Error('Authenticator is already enabled. Use an authenticator or recovery code to sign in.');
+  const lastSent = current?.['email_last_sent_at'];
+  if (lastSent && Date.now() - new Date(String(lastSent)).getTime() < 60_000) throw new Error('Please wait one minute before requesting another email code.');
   const apiKey = process.env['RESEND_API_KEY']?.trim();
   const from = process.env['SECURITY_EMAIL_FROM']?.trim();
   if (!apiKey || !from) throw new Error('Email verification delivery is not configured yet. Set RESEND_API_KEY and SECURITY_EMAIL_FROM in Vercel.');
@@ -76,7 +80,7 @@ export async function sendMfaEmailCode(uid: string, email: string) {
     body: JSON.stringify({ from, to: [email], subject: 'Your NOT3METQ security verification code', text: `Your NOT3METQ verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.` }),
   });
   if (!response.ok) throw new Error('Could not send the account verification email. Check the email provider configuration.');
-  await db.execute(sql`INSERT INTO account_mfa (user_uid, email_code_hash, email_code_expires_at, email_code_attempts, updated_at) VALUES (${uid}, ${digest(uid + ':' + code)}, NOW() + INTERVAL '10 minutes', 0, NOW()) ON CONFLICT (user_uid) DO UPDATE SET email_code_hash = EXCLUDED.email_code_hash, email_code_expires_at = EXCLUDED.email_code_expires_at, email_code_attempts = 0, email_verified_at = NULL, pending_secret_ciphertext = NULL, totp_secret_ciphertext = NULL, enabled_at = NULL, recovery_hashes = NULL, recovery_acknowledged_at = NULL, updated_at = NOW()`);
+  await db.execute(sql`INSERT INTO account_mfa (user_uid, email_code_hash, email_code_expires_at, email_code_attempts, email_last_sent_at, updated_at) VALUES (${uid}, ${digest(uid + ':' + code)}, NOW() + INTERVAL '10 minutes', 0, NOW(), NOW()) ON CONFLICT (user_uid) DO UPDATE SET email_code_hash = EXCLUDED.email_code_hash, email_code_expires_at = EXCLUDED.email_code_expires_at, email_code_attempts = 0, email_last_sent_at = NOW(), email_verified_at = NULL, pending_secret_ciphertext = NULL, totp_secret_ciphertext = NULL, enabled_at = NULL, recovery_hashes = NULL, recovery_acknowledged_at = NULL, updated_at = NOW()`);
 }
 export async function verifyMfaEmailCode(uid: string, code: string) {
   if (!/^\d{6}$/.test(code)) return false;
@@ -87,6 +91,7 @@ export async function verifyMfaEmailCode(uid: string, code: string) {
 }
 export async function beginAuthenticatorSetup(uid: string, email: string) {
   const row = await rowFor(uid);
+  if (row?.['enabled_at']) throw new Error('Authenticator is already enabled.');
   if (!row?.['email_verified_at']) throw new Error('Verify the code sent to your account email first.');
   const secret = base32Encode(randomBytes(20));
   await db.execute(sql`UPDATE account_mfa SET pending_secret_ciphertext = ${encryptIntegrationToken(secret)}, updated_at = NOW() WHERE user_uid = ${uid} AND email_verified_at IS NOT NULL`);
@@ -94,6 +99,7 @@ export async function beginAuthenticatorSetup(uid: string, email: string) {
 }
 export async function confirmAuthenticatorSetup(uid: string, code: string) {
   const row = await rowFor(uid);
+  if (row?.['enabled_at']) throw new Error('Authenticator is already enabled.');
   const encrypted = row?.['pending_secret_ciphertext'];
   if (typeof encrypted !== 'string') throw new Error('Start authenticator setup first.');
   const secret = decryptIntegrationToken(encrypted);
@@ -118,13 +124,9 @@ export async function verifyMfaLoginCode(uid: string, code: string) {
 export async function verifyMfaRecoveryCode(uid: string, code: string) {
   const row = await rowFor(uid);
   if (!row || typeof row['recovery_hashes'] !== 'string') return false;
-  const hashes = JSON.parse(row['recovery_hashes']) as string[];
   const hash = digest(uid + ':recovery:' + code.trim().toUpperCase());
-  const index = hashes.indexOf(hash);
-  if (index < 0) return false;
-  hashes.splice(index, 1);
-  await db.execute(sql`UPDATE account_mfa SET recovery_hashes = ${JSON.stringify(hashes)}, updated_at = NOW() WHERE user_uid = ${uid}`);
-  return true;
+  const consumed = await db.execute(sql`UPDATE account_mfa SET recovery_hashes = (SELECT COALESCE(json_agg(item)::text, '[]') FROM json_array_elements_text(recovery_hashes::json) AS item WHERE item <> ${hash}), updated_at = NOW() WHERE user_uid = ${uid} AND recovery_hashes::json @> ${JSON.stringify([hash])}::json RETURNING user_uid`);
+  return consumed.rows.length > 0;
 }
 export async function isMfaComplete(uid: string) {
   return (await getMfaStatus(uid)).complete;
