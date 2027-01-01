@@ -1,0 +1,29 @@
+name: Package NOT3METQ Chrome Companion
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Validate extension manifest and scripts
+        run: |
+          node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('chrome-extension/manifest.json','utf8')); if(m.manifest_version!==3) process.exit(1); for (const f of ['popup.js','options.js']) if(!fs.existsSync('chrome-extension/'+f)) process.exit(1);"
+          node --check chrome-extension/popup.js
+          node --check chrome-extension/options.js
+      - name: Package extension
+        run: |
+          cd chrome-extension
+          zip -r ../NOT3METQ-Chrome-Companion.zip .
+      - name: Upload extension package
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOT3METQ-Chrome-Companion
+          path: NOT3METQ-Chrome-Companion.zip
+          if-no-files-found: error
