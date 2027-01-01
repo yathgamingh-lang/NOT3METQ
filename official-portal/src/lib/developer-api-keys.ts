@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { developerApiKeys } from '../db/schema.ts';
+import { normalizeDeveloperApiKeyInput } from './developer-api-validation.ts';
 
 export const API_SCOPES = ['google.profile.read', 'github.profile.read', 'youtube.channel.read', 'youtube.videos.read', 'youtube.videos.write', 'youtube.analytics.read', 'youtube.playlists.read', 'youtube.comments.read'] as const;
 export type ApiScope = typeof API_SCOPES[number];
@@ -11,13 +12,12 @@ export function hashDeveloperKey(value: string): string {
 }
 
 export async function createDeveloperApiKey(userUid: string, name: string, scopes: ApiScope[]) {
-  if (!name.trim() || name.trim().length > 60) throw new Error('Key name must be 1–60 characters.');
-  const uniqueScopes = [...new Set(scopes)].filter((scope): scope is ApiScope => API_SCOPES.includes(scope as ApiScope));
-  if (!uniqueScopes.length) throw new Error('Select at least one permission.');
+  const input = normalizeDeveloperApiKeyInput(name, scopes);
+  const uniqueScopes = input.scopes;
   const secret = `ntq_live_${randomBytes(32).toString('base64url')}`;
   const keyPrefix = secret.slice(0, 16);
   const [row] = await db.insert(developerApiKeys).values({
-    userUid, name: name.trim(), keyPrefix, keyHash: hashDeveloperKey(secret), scopes: JSON.stringify(uniqueScopes),
+    userUid, name: input.name, keyPrefix, keyHash: hashDeveloperKey(secret), scopes: JSON.stringify(uniqueScopes),
   }).returning({ id: developerApiKeys.id, name: developerApiKeys.name, keyPrefix: developerApiKeys.keyPrefix, scopes: developerApiKeys.scopes, createdAt: developerApiKeys.createdAt });
   return { ...row, scopes: JSON.parse(row.scopes) as ApiScope[], secret };
 }
