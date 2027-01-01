@@ -201,6 +201,7 @@ export function createApp() {
       const { authenticateDeveloperApiKey } = await import('./src/lib/developer-api-keys.ts');
       const key = await authenticateDeveloperApiKey(header.slice(7).trim());
       if (!key) { res.status(401).json({ error: 'Invalid or revoked NOT3METQ API key.' }); return null; }
+      if (key.rateLimited) { res.setHeader('Retry-After', '60'); res.status(429).json({ error: 'API key request limit exceeded. Limit: 60 requests per rolling minute.' }); return null; }
       return key;
     } catch (error) {
       console.error('Developer API key authentication failed:', error);
