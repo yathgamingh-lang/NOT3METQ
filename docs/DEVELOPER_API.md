@@ -1,0 +1,43 @@
+# NOT3METQ Developer API
+
+Base URL: https://not3metq-official-portal.vercel.app/v1
+
+The API key belongs to the signed-in NOT3METQ user who created it. It can only use that user's connected provider accounts. It never accesses the NOTQSHO owner account. Google/YouTube OAuth must be connected by the same user and the provider must have granted the required permissions.
+
+## Create and protect a key
+
+1. Sign in to the NOT3METQ portal and open Developer API.
+2. Create a key and select only the scopes your app needs.
+3. Copy the secret once. Only its hash is stored; it cannot be revealed again.
+4. Store it as NOT3METQ_API_KEY in Google AI Studio Build settings. Do not put it in browser JavaScript, mobile app bundles, source control, screenshots, or public logs.
+5. Revoke a key from the portal if it is exposed or no longer needed.
+
+## Authentication
+
+Send the key in the HTTP Authorization header: `Authorization: Bearer ntq_live_your_secret`. Do not send the key as a URL query parameter.
+
+## Available endpoints
+
+| Method | Endpoint | Required scope |
+|---|---|---|
+| GET | /v1/me | google.profile.read |
+| GET | /v1/youtube/channel | youtube.channel.read |
+| GET | /v1/youtube/videos | youtube.videos.read |
+| PATCH | /v1/youtube/videos/:id | youtube.videos.write |
+
+Video metadata PATCH requires `confirm: true`. Changing visibility to public or unlisted also requires `confirmPublish: true`. The gateway enforces 60 requests per rolling minute per key. A 429 response includes `Retry-After`.
+
+## Example: list videos
+
+```bash
+curl 'https://not3metq-official-portal.vercel.app/v1/youtube/videos' \
+  -H "Authorization: Bearer $NOT3METQ_API_KEY"
+```
+
+## Google AI Studio Build projects
+
+Use the Build app's server-side secret setting for NOT3METQ_API_KEY. Call the gateway only from server-side code (for example, a Node server route), not directly from a public React component. The browser should call your own app route; your server route reads the secret and forwards the request to NOT3METQ. AI Studio does not automatically request a custom NOT3METQ key on its own: your app must provide its own configuration flow or rely on the secret configured by its owner.
+
+## Current limitations
+
+This is a scoped gateway, not a universal proxy for every Google, YouTube, GitHub, Cloudflare, or Gemini feature. The initial release exposes the endpoints listed above. GitHub write scopes and broader provider endpoints are not exposed by this version. Provider API availability, OAuth scopes, quotas, and platform restrictions still apply. No automatic publishing is performed by this gateway.
