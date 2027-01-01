@@ -277,7 +277,13 @@ export async function updateYouTubePlaylistApi(playlistId: string, payload: { ti
 
 
 export async function moderateYouTubeCommentApi(commentId: string, moderationStatus: 'heldForReview' | 'published' | 'rejected'): Promise<void> {
-  const res = await authFetch(`/api/youtube/comments/${encodeURIComponent(commentId)}/moderation`, { method: 'POST', body: JSON.stringify({ moderationStatus }) });
+  if (!window.confirm(`Confirm changing this comment's moderation status to ${moderationStatus}?`)) {
+    throw new Error('Comment moderation cancelled.');
+  }
+  const res = await authFetch(`/api/youtube/comments/${encodeURIComponent(commentId)}/moderation`, {
+    method: 'POST',
+    body: JSON.stringify({ moderationStatus, confirm: true }),
+  });
   await parseJsonOrThrow(res);
 }
 
