@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NOT3METQ</title>
+  <style>
+    body{width:360px;margin:0;padding:16px;background:#09090b;color:#f4f4f5;font:13px system-ui,sans-serif}
+    h1{margin:0 0 4px;color:#e7c66a;font-size:18px}p{color:#a1a1aa;line-height:1.5}
+    button{width:100%;border:1px solid #8d7130;border-radius:9px;padding:10px;background:#2a2110;color:#f5d77a;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.5;cursor:wait}a{color:#e7c66a}.status{white-space:pre-wrap;max-height:280px;overflow:auto;margin-top:12px;color:#e4e4e7}
+    .hint{font-size:11px}
+  </style>
+</head>
+<body>
+  <h1>NOT3METQ</h1>
+  <p class="hint">Chrome Companion · Page text is sent to Google Gemini only after you click Summarize.</p>
+  <button id="summarize">Summarize current page</button>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <p class="hint"><a href="options.html" target="_blank">Configure Gemini API key</a></p>
+  <script src="popup.js"></script>
+</body>
+</html>
