@@ -11,6 +11,7 @@ The API key belongs to the signed-in NOT3METQ user who created it. It can only u
 3. Copy the secret once. Only its hash is stored; it cannot be revealed again.
 4. Store it as NOT3METQ_API_KEY in Google AI Studio Build settings. Do not put it in browser JavaScript, mobile app bundles, source control, screenshots, or public logs.
 5. Revoke a key from the portal if it is exposed or no longer needed.
+6. Apply the database changes from the official-portal directory with `npm run db:migrate:developer-api` after setting DATABASE_URL in your private local environment. Never commit the database URL.
 
 ## Authentication
 
