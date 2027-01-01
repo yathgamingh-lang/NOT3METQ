@@ -15,8 +15,14 @@ const ALL_SCOPES: Array<{ id: Scope; label: string; detail: string }> = [
   { id: 'youtube.comments.read', label: 'YouTube comments read', detail: 'Read comment threads on your own videos.' },
 ];
 async function json<T>(res: Response): Promise<T> {
-  const data = await res.json().catch(() => ({})) as T & { error?: string };
-  if (!res.ok) throw new Error(data.error || 'Request failed.');
+  const raw = await res.text();
+  let data: (T & { error?: string }) | null = null;
+  try { data = raw ? JSON.parse(raw) as T & { error?: string } : null; } catch { /* handled below with status and content type */ }
+  if (!res.ok) {
+    const detail = data?.error || (raw && raw.length < 240 ? raw.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim() : '');
+    throw new Error(detail ? `Developer API request failed (HTTP ${res.status}): ${detail}` : `Developer API request failed (HTTP ${res.status}). Check the API route and server logs.`);
+  }
+  if (!data) throw new Error(`Developer API returned an invalid response (HTTP ${res.status}, ${res.headers.get('content-type') || 'unknown content type'}).`);
   return data;
 }
 export function DeveloperApiSection() {
