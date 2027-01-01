@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubeVideoApi, uploadYouTubeVideoApi, type YouTubeCommentThread, type YouTubeVideoItem } from '../lib/api.ts';
+import { addYouTubeVideoToPlaylistApi, connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubePlaylistItemApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistItemsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubePlaylistItemPositionApi, updateYouTubeVideoApi, uploadYouTubeVideoApi, type YouTubeCommentThread, type YouTubePlaylistItem, type YouTubeVideoItem } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -36,6 +36,8 @@ export function SocialIntegrations() {
   const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
   const [youtubeAnalytics, setYoutubeAnalytics] = useState<{ columnHeaders?: Array<{ name?: string }>; rows?: Array<Array<string | number>> } | null>(null);
   const [youtubeUploadFile, setYoutubeUploadFile] = useState<File | null>(null);
+  const [youtubePlaylistItems, setYoutubePlaylistItems] = useState<YouTubePlaylistItem[]>([]);
+  const [itemsPlaylistId, setItemsPlaylistId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -226,6 +228,68 @@ export function SocialIntegrations() {
     }
   }
 
+  async function loadYouTubePlaylistItems(playlistId: string) {
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      const result = await fetchYouTubePlaylistItemsApi(playlistId);
+      setYoutubePlaylistItems(result.items ?? []);
+      setItemsPlaylistId(playlistId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to load playlist items.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function addVideoToYouTubePlaylist(playlistId: string) {
+    const videoId = window.prompt('YouTube video ID to add to this playlist:');
+    if (!videoId) return;
+    if (!/^[A-Za-z0-9_-]{6,32}$/.test(videoId.trim())) { setError('Enter a valid YouTube video ID.'); return; }
+    if (!window.confirm('Add this video to the selected playlist?')) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await addYouTubeVideoToPlaylistApi(playlistId, videoId.trim());
+      await loadYouTubePlaylistItems(playlistId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to add video to playlist.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function moveYouTubePlaylistItem(playlistId: string, item: YouTubePlaylistItem, delta: number) {
+    if (!item.id) return;
+    const currentPosition = item.snippet?.position ?? 0;
+    const targetPosition = Math.max(0, Math.min(youtubePlaylistItems.length - 1, currentPosition + delta));
+    if (targetPosition === currentPosition) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await updateYouTubePlaylistItemPositionApi(playlistId, item.id, targetPosition);
+      await loadYouTubePlaylistItems(playlistId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to reorder playlist item.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function removeYouTubePlaylistItem(playlistId: string, item: YouTubePlaylistItem) {
+    if (!item.id || !window.confirm(`Remove "${item.snippet?.title ?? 'this video'}" from the playlist?`)) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await deleteYouTubePlaylistItemApi(playlistId, item.id);
+      await loadYouTubePlaylistItems(playlistId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to remove playlist item.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
   async function editYouTubePlaylist(playlist: { id?: string; snippet?: { title?: string; description?: string } }) {
     if (!playlist.id) return;
     const title = window.prompt('Update playlist title:', playlist.snippet?.title ?? '');
@@ -389,14 +453,36 @@ export function SocialIntegrations() {
                                 {youtubePlaylists.map((playlist) => (
                                   <div key={playlist.id} className="flex items-center justify-between gap-2 py-1">
                                     <p className="text-[11px] text-[#a1a1aa]">{playlist.snippet?.title ?? 'Untitled playlist'}</p>
-                                    <div className="flex gap-2">
+                                    <div className="flex flex-wrap gap-2">
                                       <button type="button" disabled={youtubeBusy || !playlist.id} onClick={() => void editYouTubePlaylist(playlist)}
                                         className="rounded-md border border-[#d4af37]/30 px-2 py-1 text-[10px] text-[#f5d77a] disabled:opacity-50">Edit</button>
+                                      <button type="button" disabled={youtubeBusy || !playlist.id} onClick={() => playlist.id && void loadYouTubePlaylistItems(playlist.id)}
+                                        className="rounded-md border border-white/15 px-2 py-1 text-[10px] text-[#d4d4d8] disabled:opacity-50">Manage items</button>
                                       <button type="button" disabled={youtubeBusy || !playlist.id} onClick={() => void removeYouTubePlaylist(playlist)}
                                         className="rounded-md border border-red-400/30 px-2 py-1 text-[10px] text-red-300 disabled:opacity-50">Delete</button>
                                     </div>
                                   </div>
                                 ))}
+                                {itemsPlaylistId === playlist.id && (
+                                  <div className="mt-2 rounded-lg border border-white/10 bg-black/20 p-2">
+                                    <div className="mb-2 flex items-center justify-between gap-2">
+                                      <p className="text-[10px] font-medium text-[#d4d4d8]">Playlist items ({youtubePlaylistItems.length})</p>
+                                      <button type="button" disabled={youtubeBusy} onClick={() => void addVideoToYouTubePlaylist(playlist.id!)} className="text-[10px] text-[#f5d77a] disabled:opacity-50">Add video</button>
+                                    </div>
+                                    {youtubePlaylistItems.map((item) => (
+                                      <div key={item.id} className="flex items-center justify-between gap-2 border-t border-white/10 py-2">
+                                        <p className="min-w-0 flex-1 truncate text-[10px] text-[#a1a1aa]">{item.snippet?.title ?? item.snippet?.resourceId?.videoId ?? 'Playlist item'}</p>
+                                        <div className="flex gap-1">
+                                          <button type="button" disabled={youtubeBusy} onClick={() => void moveYouTubePlaylistItem(playlist.id!, item, -1)} className="text-[10px] text-[#d4d4d8] disabled:opacity-50">↑</button>
+                                          <button type="button" disabled={youtubeBusy} onClick={() => void moveYouTubePlaylistItem(playlist.id!, item, 1)} className="text-[10px] text-[#d4d4d8] disabled:opacity-50">↓</button>
+                                          <button type="button" disabled={youtubeBusy} onClick={() => void removeYouTubePlaylistItem(playlist.id!, item)} className="text-[10px] text-red-300 disabled:opacity-50">Remove</button>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
                               </div>
                             )}
                             {commentsVideoId && (
