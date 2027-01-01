@@ -58,6 +58,18 @@ const upload = multer({
   },
 });
 
+const youtubeThumbnailUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (file.mimetype !== 'image/jpeg' && file.mimetype !== 'image/png') {
+      callback(new Error('YouTube thumbnails must be JPEG or PNG images.'));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -205,6 +217,32 @@ export function createApp() {
       res.json(result);
     } catch (error) {
       res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to create YouTube upload session.' });
+    }
+  });
+
+  app.post('/api/youtube/videos/:id/thumbnail', requireAuth, (req, res, next) => {
+    youtubeThumbnailUpload.single('thumbnail')(req, res, (error: unknown) => {
+      if (error) {
+        res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid thumbnail upload.' });
+        return;
+      }
+      next();
+    });
+  }, async (req: AuthRequest, res) => {
+    const videoId = String(req.params['id'] ?? '');
+    const file = req.file;
+    if (!/^[A-Za-z0-9_-]{6,32}$/.test(videoId) || !file || req.body?.confirm !== 'true') {
+      res.status(400).json({ error: 'A valid video ID, JPEG/PNG thumbnail under 2 MB, and explicit confirmation are required.' });
+      return;
+    }
+    try {
+      const { setYouTubeThumbnail } = await import('./src/lib/youtube-api.ts');
+      const mimeType = file.mimetype as 'image/jpeg' | 'image/png';
+      const result = await setYouTubeThumbnail(req.dbUser!.uid, videoId, file.buffer, mimeType);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ thumbnail: result });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to update YouTube thumbnail.' });
     }
   });
 
