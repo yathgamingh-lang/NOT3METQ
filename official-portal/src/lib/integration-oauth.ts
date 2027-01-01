@@ -174,7 +174,7 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
       const channelId = typeof channel?.['id'] === 'string' ? channel['id'] : null;
       const channelTitle = typeof snippet?.['title'] === 'string' ? snippet['title'] : null;
       if (channelId) accountId = channelId;
-      if (channelTitle) label = `YouTube: ${channelTitle}`;
+      if (channelTitle) label = `YouTube: ${channelTitle}${typeof profile['email'] === 'string' ? ` · Google: ${profile['email']}` : ''}`;
     } catch {
       // Keep the Google profile label when YouTube channel access is unavailable.
     }
@@ -186,7 +186,7 @@ export async function finishOAuth(provider: OAuthProvider, state: string, code: 
   const refreshTokenCiphertext = refreshToken
     ? encryptIntegrationToken(refreshToken)
     : previousTokens?.refreshTokenCiphertext ?? null;
-  const grantedScopes = typeof token['scope'] === 'string' ? token['scope'] : scopes[provider].join(' ');
+  const grantedScopes = typeof token['scope'] === 'string' ? token['scope'] : (provider === 'google' ? '' : scopes[provider].join(' '));
   await upsertIntegrationConnection({
     userUid: saved.userUid,
     provider,
