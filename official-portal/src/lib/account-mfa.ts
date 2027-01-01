@@ -1,0 +1,130 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import { db } from '../db/index.ts';
+import { decryptIntegrationToken, encryptIntegrationToken } from './integration-token-crypto.ts';
+
+const ISSUER = 'NOT3METQ';
+const DEADLINE = new Date('2027-01-20T23:59:59.999Z');
+const SECRET = () => process.env['INTEGRATION_STATE_SECRET']?.trim() || '';
+
+function digest(value: string): string {
+  const secret = SECRET();
+  if (secret.length < 32) throw new Error('Account security secret is not configured.');
+  return createHmac('sha256', secret).update(value).digest('hex');
+}
+function base32Encode(bytes: Buffer): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0, value = 0, out = '';
+  for (const byte of bytes) {
+    value = (value << 8) | byte; bits += 8;
+    while (bits >= 5) { out += alphabet[(value >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits) out += alphabet[(value << (5 - bits)) & 31];
+  return out;
+}
+function base32Decode(input: string): Buffer {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0, value = 0; const out: number[] = [];
+  for (const char of input.replace(/=+$/,'').toUpperCase()) {
+    const n = alphabet.indexOf(char); if (n < 0) throw new Error('Invalid authenticator secret.');
+    value = (value << 5) | n; bits += 5;
+    if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return Buffer.from(out);
+}
+function totp(secret: string, at = Date.now()): string {
+  const counter = Math.floor(at / 30000);
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(counter));
+  const hmac = createHmac('sha1', base32Decode(secret)).update(msg).digest();
+  const offset = hmac[hmac.length - 1]! & 15;
+  const binary = ((hmac[offset]! & 127) << 24) | ((hmac[offset + 1]! & 255) << 16) | ((hmac[offset + 2]! & 255) << 8) | (hmac[offset + 3]! & 255);
+  return String(binary % 1_000_000).padStart(6, '0');
+}
+function verifyTotp(secret: string, code: string): boolean {
+  if (!/^\d{6}$/.test(code)) return false;
+  const now = Date.now();
+  return [-1, 0, 1].some((step) => {
+    const expected = Buffer.from(totp(secret, now + step * 30000));
+    const actual = Buffer.from(code);
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+  });
+}
+async function rowFor(uid: string) {
+  const result = await db.execute(sql`SELECT user_uid, email_code_hash, email_code_expires_at, email_code_attempts, email_verified_at, pending_secret_ciphertext, totp_secret_ciphertext, enabled_at, recovery_hashes, recovery_acknowledged_at FROM account_mfa WHERE user_uid = ${uid} LIMIT 1`);
+  return result.rows[0] as Record<string, unknown> | undefined;
+}
+export async function getMfaStatus(uid: string) {
+  const row = await rowFor(uid);
+  return {
+    emailVerified: Boolean(row?.['email_verified_at']),
+    authenticatorEnabled: Boolean(row?.['enabled_at']),
+    recoveryAcknowledged: Boolean(row?.['recovery_acknowledged_at']),
+    required: true,
+    deadline: DEADLINE.toISOString(),
+    complete: Boolean(row?.['email_verified_at'] && row?.['enabled_at'] && row?.['recovery_acknowledged_at']),
+  };
+}
+export async function sendMfaEmailCode(uid: string, email: string) {
+  const apiKey = process.env['RESEND_API_KEY']?.trim();
+  const from = process.env['SECURITY_EMAIL_FROM']?.trim();
+  if (!apiKey || !from) throw new Error('Email verification delivery is not configured yet. Set RESEND_API_KEY and SECURITY_EMAIL_FROM in Vercel.');
+  const code = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, '0');
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to: [email], subject: 'Your NOT3METQ security verification code', text: `Your NOT3METQ verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.` }),
+  });
+  if (!response.ok) throw new Error('Could not send the account verification email. Check the email provider configuration.');
+  await db.execute(sql`INSERT INTO account_mfa (user_uid, email_code_hash, email_code_expires_at, email_code_attempts, updated_at) VALUES (${uid}, ${digest(uid + ':' + code)}, NOW() + INTERVAL '10 minutes', 0, NOW()) ON CONFLICT (user_uid) DO UPDATE SET email_code_hash = EXCLUDED.email_code_hash, email_code_expires_at = EXCLUDED.email_code_expires_at, email_code_attempts = 0, email_verified_at = NULL, pending_secret_ciphertext = NULL, totp_secret_ciphertext = NULL, enabled_at = NULL, recovery_hashes = NULL, recovery_acknowledged_at = NULL, updated_at = NOW()`);
+}
+export async function verifyMfaEmailCode(uid: string, code: string) {
+  if (!/^\d{6}$/.test(code)) return false;
+  const result = await db.execute(sql`UPDATE account_mfa SET email_verified_at = NOW(), email_code_hash = NULL, email_code_expires_at = NULL, updated_at = NOW() WHERE user_uid = ${uid} AND email_code_hash = ${digest(uid + ':' + code)} AND email_code_expires_at > NOW() AND email_code_attempts < 5 RETURNING user_uid`);
+  if (result.rows.length) return true;
+  await db.execute(sql`UPDATE account_mfa SET email_code_attempts = email_code_attempts + 1, updated_at = NOW() WHERE user_uid = ${uid} AND email_code_hash IS NOT NULL`);
+  return false;
+}
+export async function beginAuthenticatorSetup(uid: string, email: string) {
+  const row = await rowFor(uid);
+  if (!row?.['email_verified_at']) throw new Error('Verify the code sent to your account email first.');
+  const secret = base32Encode(randomBytes(20));
+  await db.execute(sql`UPDATE account_mfa SET pending_secret_ciphertext = ${encryptIntegrationToken(secret)}, updated_at = NOW() WHERE user_uid = ${uid} AND email_verified_at IS NOT NULL`);
+  return { secret, otpauthUrl: `otpauth://totp/${encodeURIComponent(ISSUER + ':' + email)}?secret=${secret}&issuer=${encodeURIComponent(ISSUER)}&algorithm=SHA1&digits=6&period=30` };
+}
+export async function confirmAuthenticatorSetup(uid: string, code: string) {
+  const row = await rowFor(uid);
+  const encrypted = row?.['pending_secret_ciphertext'];
+  if (typeof encrypted !== 'string') throw new Error('Start authenticator setup first.');
+  const secret = decryptIntegrationToken(encrypted);
+  if (!verifyTotp(secret, code)) return null;
+  const recoveryCodes = Array.from({ length: 10 }, () => {
+    const raw = randomBytes(5).toString('hex').toUpperCase();
+    return raw.slice(0, 5) + '-' + raw.slice(5);
+  });
+  const hashes = recoveryCodes.map((item) => digest(uid + ':recovery:' + item));
+  await db.execute(sql`UPDATE account_mfa SET totp_secret_ciphertext = pending_secret_ciphertext, pending_secret_ciphertext = NULL, enabled_at = NOW(), recovery_hashes = ${JSON.stringify(hashes)}, recovery_acknowledged_at = NULL, updated_at = NOW() WHERE user_uid = ${uid}`);
+  return recoveryCodes;
+}
+export async function acknowledgeRecoveryCodes(uid: string) {
+  await db.execute(sql`UPDATE account_mfa SET recovery_acknowledged_at = NOW(), updated_at = NOW() WHERE user_uid = ${uid} AND enabled_at IS NOT NULL AND recovery_hashes IS NOT NULL`);
+  return (await getMfaStatus(uid)).complete;
+}
+export async function verifyMfaLoginCode(uid: string, code: string) {
+  const row = await rowFor(uid);
+  if (!row || typeof row['totp_secret_ciphertext'] !== 'string' || !row['enabled_at']) return false;
+  return verifyTotp(decryptIntegrationToken(row['totp_secret_ciphertext']), code);
+}
+export async function verifyMfaRecoveryCode(uid: string, code: string) {
+  const row = await rowFor(uid);
+  if (!row || typeof row['recovery_hashes'] !== 'string') return false;
+  const hashes = JSON.parse(row['recovery_hashes']) as string[];
+  const hash = digest(uid + ':recovery:' + code.trim().toUpperCase());
+  const index = hashes.indexOf(hash);
+  if (index < 0) return false;
+  hashes.splice(index, 1);
+  await db.execute(sql`UPDATE account_mfa SET recovery_hashes = ${JSON.stringify(hashes)}, updated_at = NOW() WHERE user_uid = ${uid}`);
+  return true;
+}
+export async function isMfaComplete(uid: string) {
+  return (await getMfaStatus(uid)).complete;
+}
