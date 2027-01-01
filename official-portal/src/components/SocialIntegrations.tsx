@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { addYouTubeVideoToPlaylistApi, connectIntegrationApi, createYouTubePlaylistApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubePlaylistItemApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistItemsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, replyYouTubeCommentApi, updateYouTubePlaylistApi, updateYouTubePlaylistItemPositionApi, updateYouTubeVideoApi, uploadYouTubeVideoApi, type YouTubeCommentThread, type YouTubePlaylistItem, type YouTubeVideoItem } from '../lib/api.ts';
+import { addYouTubeVideoToPlaylistApi, connectIntegrationApi, createYouTubePlaylistApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubePlaylistItemApi, deleteYouTubeVideoApi, setYouTubeThumbnailApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistItemsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, replyYouTubeCommentApi, updateYouTubePlaylistApi, updateYouTubePlaylistItemPositionApi, updateYouTubeVideoApi, uploadYouTubeVideoApi, type YouTubeCommentThread, type YouTubePlaylistItem, type YouTubeVideoItem } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -120,6 +120,19 @@ export function SocialIntegrations() {
       await loadYouTubeContent();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to delete YouTube video.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function uploadYouTubeThumbnail(videoId: string, file: File) {
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await setYouTubeThumbnailApi(videoId, file);
+      await loadYouTubeContent();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update YouTube thumbnail.');
     } finally {
       setYoutubeBusy(false);
     }
@@ -473,6 +486,15 @@ export function SocialIntegrations() {
                                   <p className="text-xs font-medium text-[#f5f5f7]">{video.snippet?.title ?? 'Untitled video'}</p>
                                   <p className="mt-1 line-clamp-2 text-[10px] text-[#a1a1aa]">{video.snippet?.description ?? 'No description'}</p>
                                   <div className="mt-2 flex flex-wrap gap-2">
+                                    <label className="cursor-pointer rounded-md border border-white/15 px-2 py-1 text-[10px] text-[#d4d4d8]">
+                                      Change thumbnail
+                                      <input type="file" accept="image/jpeg,image/png" className="sr-only" disabled={youtubeBusy || !videoId}
+                                        onChange={(event) => {
+                                          const file = event.target.files?.[0];
+                                          event.target.value = '';
+                                          if (file && videoId) void uploadYouTubeThumbnail(videoId, file);
+                                        }} />
+                                    </label>
                                     <button type="button" disabled={youtubeBusy || !videoId} onClick={() => void editYouTubeVideo(video)}
                                       className="rounded-md border border-[#d4af37]/30 px-2 py-1 text-[10px] text-[#f5d77a] disabled:opacity-50">Edit metadata + privacy</button>
                                     <button type="button" disabled={youtubeBusy || !videoId} onClick={() => void removeYouTubeVideo(video)}
