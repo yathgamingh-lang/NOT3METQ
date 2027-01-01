@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NOT3METQ Chrome Settings</title>
+  <style>
+    body{max-width:560px;margin:40px auto;padding:24px;background:#09090b;color:#f4f4f5;font:14px system-ui,sans-serif}
+    h1{color:#e7c66a}label{display:block;margin:20px 0 8px}input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #52525b;border-radius:8px;background:#18181b;color:#fff}
+    button{margin:12px 8px 0 0;padding:10px 16px;border:1px solid #8d7130;border-radius:8px;background:#2a2110;color:#f5d77a;cursor:pointer}
+    p{color:#a1a1aa;line-height:1.6}#status{color:#a7f3d0}
+  </style>
+</head>
+<body>
+  <h1>NOT3METQ Chrome Companion</h1>
+  <p>Enter your Google AI Studio Gemini API key. It is stored only in this Chrome profile's extension storage and is sent to Google's Gemini API when you request a page summary. Never share the key in chat or commit it to Git.</p>
+  <label for="apiKey">Gemini API key</label>
+  <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+  <button id="save">Save key locally</button>
+  <button id="clear">Clear saved key</button>
+  <p id="status" role="status" aria-live="polite"></p>
+  <script src="options.js"></script>
+</body>
+</html>
