@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "NOT3METQ Chrome Companion",
+  "version": "1.0.0",
+  "description": "Summarize the active webpage with your locally stored Google AI Studio Gemini API key.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "NOT3METQ"
+  },
+  "options_page": "options.html"
+}
