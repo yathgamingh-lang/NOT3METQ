@@ -175,6 +175,24 @@ export const connectedDevices = pgTable(
 );
 
 
+
+export const developerApiKeys = pgTable(
+  'developer_api_keys',
+  {
+    id: serial('id').primaryKey(),
+    userUid: text('user_uid').notNull().references(() => users.uid, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    keyPrefix: text('key_prefix').notNull(),
+    keyHash: text('key_hash').notNull().unique(),
+    scopes: text('scopes').notNull(),
+    status: text('status').notNull().default('active'),
+    lastUsedAt: timestamp('last_used_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    revokedAt: timestamp('revoked_at'),
+  },
+  (table) => [index('idx_developer_api_keys_user').on(table.userUid), index('idx_developer_api_keys_status').on(table.status)],
+);
+
 export const integrationConnections = pgTable(
   'integration_connections',
   {
