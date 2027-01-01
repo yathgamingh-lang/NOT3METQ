@@ -9,7 +9,7 @@ Primary production portal: https://not3metq-official-portal.vercel.app
 GitHub OAuth is configured only on Vercel for this rollout. Create a GitHub OAuth App and use the exact Homepage URL `https://not3metq-official-portal.vercel.app` and Authorization callback URL `https://not3metq-official-portal.vercel.app/api/integrations/github/callback`.
 
 | Provider | Vercel production callback | Required provider credentials |
-| --- | --- | --- | --- |
+| --- | --- | --- |
 | Meta (Facebook + Instagram) | https://not3metq-official-portal.vercel.app/api/integrations/meta/callback | Meta App ID and App Secret |
 | X | https://not3metq-official-portal.vercel.app/api/integrations/x/callback | X OAuth 2.0 Client ID and Client Secret (if confidential client) |
 | Google / YouTube | https://not3metq-official-portal.vercel.app/api/integrations/google/callback | Google OAuth Client ID and Client Secret |
