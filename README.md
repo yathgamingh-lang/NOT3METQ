@@ -62,7 +62,7 @@ To explore the portal, open the [official portal](https://not3metq-official-port
 
 The portal includes a scoped NOT3METQ Developer API key dashboard. Keys are tied to the creating user's own connected provider accounts and do not grant access to the NOTQSHO owner account. The initial gateway exposes a limited set of Google/YouTube endpoints; it is not a universal API proxy.
 
-See [docs/DEVELOPER_API.md](docs/DEVELOPER_API.md) for scopes, endpoints, security requirements, migration setup, and Google AI Studio server-side secret configuration.
+See [docs/DEVELOPER_API.md](docs/DEVELOPER_API.md) for scopes, endpoints, security requirements, migration setup, and Google AI Studio server-side secret configuration. See [docs/ACCOUNT_TWO_STEP_VERIFICATION.md](docs/ACCOUNT_TWO_STEP_VERIFICATION.md) for mandatory authenticator enrollment, recovery codes, and production email configuration.
 
 ## Terminal commands
 
