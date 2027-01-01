@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { addYouTubeVideoToPlaylistApi, connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubePlaylistItemApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistItemsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubePlaylistItemPositionApi, updateYouTubeVideoApi, uploadYouTubeVideoApi, type YouTubeCommentThread, type YouTubePlaylistItem, type YouTubeVideoItem } from '../lib/api.ts';
+import { addYouTubeVideoToPlaylistApi, connectIntegrationApi, createYouTubePlaylistApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubePlaylistItemApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistItemsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, replyYouTubeCommentApi, updateYouTubePlaylistApi, updateYouTubePlaylistItemPositionApi, updateYouTubeVideoApi, uploadYouTubeVideoApi, type YouTubeCommentThread, type YouTubePlaylistItem, type YouTubeVideoItem } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -228,6 +228,43 @@ export function SocialIntegrations() {
     }
   }
 
+  async function createYouTubePlaylist() {
+    const title = window.prompt('New YouTube playlist title:');
+    if (title === null || !title.trim()) return;
+    const description = window.prompt('Playlist description:', '');
+    if (description === null) return;
+    const privacyInput = window.prompt('Playlist privacy: private, unlisted, or public', 'private');
+    if (privacyInput === null) return;
+    const privacyStatus = privacyInput.trim().toLowerCase();
+    if (!['private', 'unlisted', 'public'].includes(privacyStatus)) { setError('Privacy must be private, unlisted, or public.'); return; }
+    if (!window.confirm(`Create playlist "${title.trim()}"?`)) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await createYouTubePlaylistApi({ title: title.trim(), description, privacyStatus: privacyStatus as 'private' | 'unlisted' | 'public' });
+      await loadYouTubeContent();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to create playlist.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function replyToYouTubeComment(commentId: string) {
+    const textOriginal = window.prompt('Write a reply to this YouTube comment:');
+    if (textOriginal === null || !textOriginal.trim()) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await replyYouTubeCommentApi(commentId, textOriginal.trim());
+      if (commentsVideoId) await showYouTubeComments(commentsVideoId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to reply to comment.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
   async function loadYouTubePlaylistItems(playlistId: string) {
     setYoutubeBusy(true);
     setError(null);
@@ -447,9 +484,12 @@ export function SocialIntegrations() {
                                 </div>
                               );
                             })}
-                            {youtubePlaylists.length > 0 && (
+                            {youtubeLoaded && (
                               <div>
-                                <p className="mb-2 text-[11px] font-medium text-[#d4d4d8]">Playlists</p>
+                                <div className="mb-2 flex items-center justify-between gap-2">
+                                  <p className="text-[11px] font-medium text-[#d4d4d8]">Playlists</p>
+                                  <button type="button" disabled={youtubeBusy} onClick={() => void createYouTubePlaylist()} className="text-[10px] text-[#f5d77a] disabled:opacity-50">Create playlist</button>
+                                </div>
                                 {youtubePlaylists.map((playlist) => (
                                   <div key={playlist.id} className="border-t border-white/10 py-2">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -502,6 +542,7 @@ export function SocialIntegrations() {
                                         <div className="mt-1 flex flex-wrap gap-2">
                                           <button type="button" disabled={youtubeBusy} onClick={() => void setCommentModeration(commentId, 'published')} className="text-[10px] text-emerald-300 disabled:opacity-50">Publish</button>
                                           <button type="button" disabled={youtubeBusy} onClick={() => void setCommentModeration(commentId, 'heldForReview')} className="text-[10px] text-amber-300 disabled:opacity-50">Hold for review</button>
+                                          <button type="button" disabled={youtubeBusy} onClick={() => void replyToYouTubeComment(commentId)} className="text-[10px] text-[#d4d4d8] disabled:opacity-50">Reply</button>
                                           <button type="button" disabled={youtubeBusy} onClick={() => void removeYouTubeComment(commentId)} className="text-[10px] text-red-300 disabled:opacity-50">Delete</button>
                                         </div>
                                       )}
