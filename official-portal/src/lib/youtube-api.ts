@@ -1,0 +1,93 @@
+import { getGoogleAccessToken } from './integration-oauth.ts';
+
+type YouTubeRecord = Record<string, unknown>;
+
+async function youtubeRequest<T extends YouTubeRecord>(
+  userUid: string,
+  endpoint: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const accessToken = await getGoogleAccessToken(userUid);
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', `Bearer ${accessToken}`);
+  headers.set('Accept', 'application/json');
+  if (typeof init.body === 'string' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const response = await fetch(`https://youtube.googleapis.com/youtube/v3/${endpoint}`, { ...init, headers });
+  const data = await response.json().catch(() => ({})) as T & { error?: { message?: string } };
+  if (!response.ok) throw new Error(data.error?.message ? `YouTube API: ${data.error.message}` : `YouTube API request failed (${response.status}).`);
+  return data;
+}
+
+export async function getYouTubeChannel(userUid: string) {
+  const data = await youtubeRequest(userUid, 'channels?part=snippet,contentDetails,statistics,status&mine=true');
+  return Array.isArray(data.items) ? data.items[0] ?? null : null;
+}
+
+export async function listYouTubeVideos(userUid: string, pageToken?: string) {
+  const params = new URLSearchParams({ part: 'snippet', forMine: 'true', type: 'video', maxResults: '25', order: 'date' });
+  if (pageToken) params.set('pageToken', pageToken);
+  return youtubeRequest(userUid, `search?${params.toString()}`);
+}
+
+export async function listYouTubePlaylists(userUid: string) {
+  return youtubeRequest(userUid, 'playlists?part=snippet,status,contentDetails&mine=true&maxResults=50');
+}
+
+export async function listYouTubeComments(userUid: string, videoId: string, pageToken?: string) {
+  const params = new URLSearchParams({ part: 'snippet', videoId, maxResults: '50', textFormat: 'plainText' });
+  if (pageToken) params.set('pageToken', pageToken);
+  return youtubeRequest(userUid, `commentThreads?${params.toString()}`);
+}
+
+export async function updateYouTubeVideo(userUid: string, videoId: string, input: {
+  title?: string; description?: string; tags?: string[]; categoryId?: string;
+  privacyStatus?: 'private' | 'unlisted' | 'public';
+}) {
+  const current = await youtubeRequest(userUid, `videos?part=snippet,status&id=${encodeURIComponent(videoId)}`);
+  const item = Array.isArray(current.items) ? current.items[0] as YouTubeRecord | undefined : undefined;
+  if (!item) throw new Error('Video not found or inaccessible.');
+  const snippet = (item.snippet ?? {}) as YouTubeRecord;
+  const status = (item.status ?? {}) as YouTubeRecord;
+  return youtubeRequest(userUid, 'videos?part=snippet,status', {
+    method: 'PUT',
+    body: JSON.stringify({
+      id: videoId,
+      snippet: {
+        title: input.title ?? snippet.title,
+        description: input.description ?? snippet.description ?? '',
+        tags: input.tags ?? snippet.tags,
+        categoryId: input.categoryId ?? snippet.categoryId,
+      },
+      status: {
+        privacyStatus: input.privacyStatus ?? status.privacyStatus,
+        selfDeclaredMadeForKids: status.selfDeclaredMadeForKids,
+      },
+    }),
+  });
+}
+
+export async function deleteYouTubeVideo(userUid: string, videoId: string) {
+  return youtubeRequest(userUid, `videos?id=${encodeURIComponent(videoId)}`, { method: 'DELETE' });
+}
+
+export async function updateYouTubePlaylist(userUid: string, playlistId: string, input: {
+  title?: string; description?: string; privacyStatus?: 'private' | 'unlisted' | 'public';
+}) {
+  const current = await youtubeRequest(userUid, `playlists?part=snippet,status&id=${encodeURIComponent(playlistId)}`);
+  const item = Array.isArray(current.items) ? current.items[0] as YouTubeRecord | undefined : undefined;
+  if (!item) throw new Error('Playlist not found or inaccessible.');
+  const snippet = (item.snippet ?? {}) as YouTubeRecord;
+  const status = (item.status ?? {}) as YouTubeRecord;
+  return youtubeRequest(userUid, 'playlists?part=snippet,status', {
+    method: 'PUT',
+    body: JSON.stringify({
+      id: playlistId,
+      snippet: { title: input.title ?? snippet.title, description: input.description ?? snippet.description ?? '' },
+      status: { privacyStatus: input.privacyStatus ?? status.privacyStatus },
+    }),
+  });
+}
+
+export async function deleteYouTubeComment(userUid: string, commentId: string) {
+  return youtubeRequest(userUid, `comments?id=${encodeURIComponent(commentId)}`, { method: 'DELETE' });
+}
