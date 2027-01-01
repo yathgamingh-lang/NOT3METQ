@@ -24,9 +24,23 @@ export async function getYouTubeChannel(userUid: string) {
 }
 
 export async function listYouTubeVideos(userUid: string, pageToken?: string) {
-  const params = new URLSearchParams({ part: 'snippet', forMine: 'true', type: 'video', maxResults: '25', order: 'date' });
+  const channel = await getYouTubeChannel(userUid) as YouTubeRecord | null;
+  const contentDetails = (channel?.contentDetails ?? {}) as YouTubeRecord;
+  const relatedPlaylists = (contentDetails.relatedPlaylists ?? {}) as YouTubeRecord;
+  const uploadsPlaylistId = typeof relatedPlaylists.uploads === 'string' ? relatedPlaylists.uploads : '';
+  if (!uploadsPlaylistId) throw new Error('Could not find the channel uploads playlist.');
+  const params = new URLSearchParams({ part: 'snippet,contentDetails,status', playlistId: uploadsPlaylistId, maxResults: '25' });
   if (pageToken) params.set('pageToken', pageToken);
-  return youtubeRequest(userUid, `search?${params.toString()}`);
+  const data = await youtubeRequest(userUid, `playlistItems?${params.toString()}`);
+  const items = Array.isArray(data.items) ? data.items as YouTubeRecord[] : [];
+  return {
+    ...data,
+    items: items.map((item) => {
+      const snippet = (item.snippet ?? {}) as YouTubeRecord;
+      const resourceId = (snippet.resourceId ?? {}) as YouTubeRecord;
+      return { id: { videoId: resourceId.videoId }, snippet, contentDetails: item.contentDetails };
+    }),
+  };
 }
 
 export async function listYouTubePlaylists(userUid: string) {
