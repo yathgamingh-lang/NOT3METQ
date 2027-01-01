@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubeVideoApi, type YouTubeCommentThread, type YouTubeVideoItem } from '../lib/api.ts';
+import { connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubeVideoApi, type YouTubeCommentThread, type YouTubeVideoItem } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -139,6 +139,33 @@ export function SocialIntegrations() {
     }
   }
 
+  async function setCommentModeration(commentId: string, moderationStatus: 'heldForReview' | 'published' | 'rejected') {
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await moderateYouTubeCommentApi(commentId, moderationStatus);
+      if (commentsVideoId) await showYouTubeComments(commentsVideoId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update comment status.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function removeYouTubePlaylist(playlist: { id?: string; snippet?: { title?: string } }) {
+    if (!playlist.id || !window.confirm(`Permanently delete playlist "${playlist.snippet?.title ?? playlist.id}"?`)) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await deleteYouTubePlaylistApi(playlist.id);
+      await loadYouTubeContent();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to delete playlist.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
   async function editYouTubePlaylist(playlist: { id?: string; snippet?: { title?: string; description?: string } }) {
     if (!playlist.id) return;
     const title = window.prompt('Update playlist title:', playlist.snippet?.title ?? '');
@@ -271,8 +298,12 @@ export function SocialIntegrations() {
                                 {youtubePlaylists.map((playlist) => (
                                   <div key={playlist.id} className="flex items-center justify-between gap-2 py-1">
                                     <p className="text-[11px] text-[#a1a1aa]">{playlist.snippet?.title ?? 'Untitled playlist'}</p>
-                                    <button type="button" disabled={youtubeBusy || !playlist.id} onClick={() => void editYouTubePlaylist(playlist)}
-                                      className="rounded-md border border-[#d4af37]/30 px-2 py-1 text-[10px] text-[#f5d77a] disabled:opacity-50">Edit</button>
+                                    <div className="flex gap-2">
+                                      <button type="button" disabled={youtubeBusy || !playlist.id} onClick={() => void editYouTubePlaylist(playlist)}
+                                        className="rounded-md border border-[#d4af37]/30 px-2 py-1 text-[10px] text-[#f5d77a] disabled:opacity-50">Edit</button>
+                                      <button type="button" disabled={youtubeBusy || !playlist.id} onClick={() => void removeYouTubePlaylist(playlist)}
+                                        className="rounded-md border border-red-400/30 px-2 py-1 text-[10px] text-red-300 disabled:opacity-50">Delete</button>
+                                    </div>
                                   </div>
                                 ))}
                               </div>
@@ -290,7 +321,13 @@ export function SocialIntegrations() {
                                     <div key={commentId ?? thread.id} className="border-t border-white/10 py-2">
                                       <p className="text-[10px] text-[#d4d4d8]">{comment?.snippet?.authorDisplayName ?? 'Viewer'}</p>
                                       <p className="mt-1 text-[11px] text-[#a1a1aa]">{comment?.snippet?.textDisplay ?? ''}</p>
-                                      {commentId && <button type="button" disabled={youtubeBusy} onClick={() => void removeYouTubeComment(commentId)} className="mt-1 text-[10px] text-red-300 disabled:opacity-50">Delete comment</button>}
+                                      {commentId && (
+                                        <div className="mt-1 flex flex-wrap gap-2">
+                                          <button type="button" disabled={youtubeBusy} onClick={() => void setCommentModeration(commentId, 'published')} className="text-[10px] text-emerald-300 disabled:opacity-50">Publish</button>
+                                          <button type="button" disabled={youtubeBusy} onClick={() => void setCommentModeration(commentId, 'heldForReview')} className="text-[10px] text-amber-300 disabled:opacity-50">Hold for review</button>
+                                          <button type="button" disabled={youtubeBusy} onClick={() => void removeYouTubeComment(commentId)} className="text-[10px] text-red-300 disabled:opacity-50">Delete</button>
+                                        </div>
+                                      )}
                                     </div>
                                   );
                                 })}
