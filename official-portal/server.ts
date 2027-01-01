@@ -345,9 +345,25 @@ export function createApp() {
     }
   });
 
+  // Retired providers remain as authenticated compatibility stubs so old clients
+  // cannot distinguish a missing route from a protected route. They are not configured
+  // or shown as active integrations.
+  for (const retiredProvider of ['meta', 'x'] as const) {
+    app.get(`/api/integrations/${retiredProvider}/connect`, requireAuth, (_req, res) => {
+      res.status(410).json({ error: 'This integration provider is retired.' });
+    });
+    app.get(`/api/integrations/${retiredProvider}/callback`, (_req, res) => {
+      res.redirect(303, `/?integration=error&provider=${retiredProvider}`);
+    });
+  }
+
   app.delete('/api/integrations/:provider', requireAuth, async (req: AuthRequest, res) => {
     const provider = req.params['provider'];
-    if (!['google', 'github'].includes(provider ?? '') || !req.dbUser) {
+    if (!req.dbUser) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (!['google', 'github'].includes(provider ?? '')) {
       res.status(400).json({ error: 'Invalid integration provider.' });
       return;
     }
@@ -364,7 +380,11 @@ export function createApp() {
 
   app.post('/api/integrations/:provider/refresh', requireAuth, async (req: AuthRequest, res) => {
     const provider = req.params['provider'];
-    if (provider !== 'google' || !req.dbUser) {
+    if (!req.dbUser) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (provider !== 'google') {
       res.status(400).json({ error: 'Invalid integration provider.' });
       return;
     }
