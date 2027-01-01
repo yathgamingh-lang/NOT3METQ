@@ -35,7 +35,7 @@ test('tools command lists only documented read-only integrations', () => {
   assert.match(r.stdout, /Public GitHub repository search/);
   assert.match(r.stdout, /Wikipedia article search/);
   assert.match(r.stdout, /ChatGPT account access.*not connected/);
-  assert.match(r.stdout, /local shell execution are not connected/);
+  assert.match(r.stdout, /Arbitrary local shell execution: not connected/);
 });
 
 test('domain command is available without credentials', () => { const r = run('help'); assert.equal(r.status, 0); assert.match(r.stdout, /not3 domain/); });
