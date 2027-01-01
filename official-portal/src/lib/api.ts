@@ -199,3 +199,29 @@ export async function refreshIntegrationApi(provider: string): Promise<void> {
   await parseJsonOrThrow(res);
 }
 
+
+
+export interface YouTubeVideoItem {
+  id?: { videoId?: string };
+  snippet?: { title?: string; description?: string; thumbnails?: Record<string, { url?: string }> };
+}
+
+export async function fetchYouTubeVideosApi(): Promise<{ items?: YouTubeVideoItem[]; nextPageToken?: string }> {
+  const res = await authFetch('/api/youtube/videos');
+  return parseJsonOrThrow(res);
+}
+
+export async function updateYouTubeVideoApi(videoId: string, payload: { title?: string; description?: string; privacyStatus?: 'private' | 'unlisted' | 'public' }): Promise<void> {
+  const res = await authFetch(`/api/youtube/videos/${encodeURIComponent(videoId)}`, { method: 'PATCH', body: JSON.stringify(payload) });
+  await parseJsonOrThrow(res);
+}
+
+export async function deleteYouTubeVideoApi(videoId: string): Promise<void> {
+  const res = await authFetch(`/api/youtube/videos/${encodeURIComponent(videoId)}`, { method: 'DELETE', body: JSON.stringify({ confirm: true }) });
+  await parseJsonOrThrow(res);
+}
+
+export async function fetchYouTubePlaylistsApi(): Promise<{ items?: Array<{ id?: string; snippet?: { title?: string; description?: string } }> }> {
+  const res = await authFetch('/api/youtube/playlists');
+  return parseJsonOrThrow(res);
+}
