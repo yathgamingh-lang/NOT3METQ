@@ -26,7 +26,7 @@ Existing `INTEGRATION_STATE_SECRET` (at least 32 bytes) and `INTEGRATION_TOKEN_E
 Migration `0005_account_mfa.sql` creates the per-account MFA table. From a trusted local checkout linked to the correct Vercel project, pull production environment values into the ignored local file, then run the migration bundle from `official-portal`:
 
 ```bash
-vercel link
+vercel link --project not3metq-official-portal --scope nowempireoff
 vercel env pull .env.local --environment=production
 npm run db:migrate:developer-api
 ```
@@ -39,7 +39,7 @@ The migration runner applies migrations 0003, 0004, and 0005 in one transaction.
 
 Recovery codes are shown once and stored as hashes. Each code is single-use. If the user loses the displayed set before acknowledging it, they must verify their authenticator again to regenerate a fresh set. A recovery code can be used for sign-in and is consumed when accepted.
 
-The portal blocks protected account APIs until enrollment and recovery-code acknowledgement are complete, and blocks each new browser session until its MFA challenge succeeds. This is a reversible security lock, not account deletion. Admins should provide a verified recovery process before any irreversible account action.
+Before the deadline, users can continue using the portal while the setup reminder is displayed. After 20 January 2027 (India time), protected account APIs are locked until enrollment and recovery-code acknowledgement are complete. Once enrolled, each new browser session must pass an MFA challenge. This is a reversible security lock, not account deletion. Admins should provide a verified recovery process before any irreversible account action.
 
 ## Important deployment note
 
