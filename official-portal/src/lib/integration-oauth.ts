@@ -298,3 +298,17 @@ export async function refreshOAuthConnection(userUid: string, provider: OAuthPro
   });
   return true;
 }
+
+
+/** Returns the current user's Google access token only to trusted server modules. */
+export async function getGoogleAccessToken(userUid: string): Promise<string> {
+  const { getIntegrationConnectionTokens } = await import('../db/queries.ts');
+  let saved = await getIntegrationConnectionTokens(userUid, 'google');
+  if (!saved) throw new Error('Connect your Google account first.');
+  if (saved.expiresAt && saved.expiresAt.getTime() <= Date.now() + 60_000) {
+    await refreshOAuthConnection(userUid, 'google');
+    saved = await getIntegrationConnectionTokens(userUid, 'google');
+  }
+  if (!saved) throw new Error('Google connection is no longer available. Reconnect the account.');
+  return decryptIntegrationToken(saved.accessTokenCiphertext);
+}
