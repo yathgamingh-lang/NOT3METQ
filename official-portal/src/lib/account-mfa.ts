@@ -135,7 +135,7 @@ export async function isMfaComplete(uid: string) {
 export async function regenerateRecoveryCodes(uid: string, code: string) {
   const row = await rowFor(uid);
   if (!row || typeof row['totp_secret_ciphertext'] !== 'string' || !row['enabled_at']) return null;
-  if (!verifyTotp(decryptIntegrationToken(row['totp_secret_ciphertext']), code)) return null;
+  if (!verifyAuthenticatorCode(decryptIntegrationToken(row['totp_secret_ciphertext']), code)) return null;
   const recoveryCodes = Array.from({ length: 10 }, () => {
     const raw = randomBytes(5).toString('hex').toUpperCase();
     return raw.slice(0, 5) + '-' + raw.slice(5);
