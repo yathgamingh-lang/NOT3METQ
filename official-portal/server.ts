@@ -152,7 +152,8 @@ export function createApp() {
         }
         const { beginOAuth } = await import('./src/lib/integration-oauth.ts');
         const authorizationUrl = await beginOAuth(provider, req.dbUser.uid);
-        res.redirect(302, authorizationUrl);
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.json({ authorizationUrl });
       } catch (error) {
         console.error(`OAuth ${provider} start failed:`, error);
         res.status(503).json({ error: 'Unable to start provider authorization. Check server configuration and database migration.' });
