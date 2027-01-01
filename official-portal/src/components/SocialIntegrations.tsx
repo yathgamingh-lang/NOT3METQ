@@ -91,7 +91,7 @@ export function SocialIntegrations() {
     const categoryInput = window.prompt('Category ID: keep or enter a numeric category ID', 'keep');
     if (categoryInput === null) return;
     const categoryId = categoryInput.trim().toLowerCase();
-    if (categoryId !== 'keep' && !/^\\d{1,3}$/.test(categoryId)) { setError('Category ID must be keep or a numeric ID.'); return; }
+    if (categoryId !== 'keep' && !/^\d{1,3}$/.test(categoryId)) { setError('Category ID must be keep or a numeric ID.'); return; }
     const privacyInput = window.prompt('Privacy: keep, private, unlisted, or public', 'keep');
     if (privacyInput === null) return;
     const privacyStatus = privacyInput.trim().toLowerCase();
