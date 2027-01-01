@@ -34,10 +34,15 @@ Firebase Authentication is already connected automatically via `firebase-applet-
 Copy `.env.example` and configure optional or deployment-only values **only** in your hosting environment secrets (never commit `.env`):
 
 - `SQL_HOST`, `SQL_PORT`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME`, `SQL_SSL`
+- `DATABASE_URL` (production PostgreSQL connection string)
+- `SQL_HOST`, `SQL_PORT`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME`, `SQL_SSL` (local development fallback)
 - `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD` (for Drizzle schema pushes)
 - `ADMIN_UID_ALLOWLIST`, `ADMIN_EMAIL_ALLOWLIST`
 - `ACTIVATION_CODE_SECRET` (random secret, 16+ characters)
 - `GITHUB_TOKEN` (optional read-only token for higher GitHub API rate limits)
+- `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`
+- `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_OAUTH_REDIRECT_URI`
+- `INTEGRATION_STATE_SECRET`, `INTEGRATION_TOKEN_ENCRYPTION_KEY` (OAuth state and token encryption; server-side only)
 
 ## Enabling Email/Password Auth in Firebase
 
@@ -50,6 +55,10 @@ Google Sign-In is pre-configured. To enable Email/Password sign-up, login, and p
 ## Deploying on Vercel
 
 The official portal is configured for Vercel. Set the production environment variables in the Vercel project settings, ensure the Firebase authorized domain includes the production Vercel domain, and deploy from the connected Git repository. Keep database credentials, OAuth client secrets, and token-encryption secrets in Vercel Environment Variables only; never commit them. The Vercel deployment configuration is in `vercel.json`.
+
+## Chrome Companion
+
+A Chrome Manifest V3 page-summary companion is available in `../chrome-extension/`. See its README for local installation. It sends the active page text to Gemini only after the user clicks Summarize; the Gemini API key stays in local Chrome extension storage.
 
 ## Running Locally & Testing
 
