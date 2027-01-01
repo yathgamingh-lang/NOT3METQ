@@ -9,14 +9,14 @@
 
 @layer base {
   html {
-    background-color: #060608;
+    background-color: #000000;
     color: #f5f5f7;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #060608;
+    background-color: #000000;
     color: #f5f5f7;
     min-height: 100vh;
     overflow-x: hidden;
@@ -28,23 +28,23 @@
 }
 
 .glass-surface {
-  background: linear-gradient(180deg, rgba(16, 16, 22, 0.78) 0%, rgba(10, 10, 14, 0.86) 100%);
+  background: #050505;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .glass-surface-gold {
-  background: linear-gradient(145deg, rgba(22, 19, 12, 0.82) 0%, rgba(11, 11, 15, 0.9) 100%);
+  background: #050505;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(212, 175, 55, 0.28);
 }
 
 .btn-gold-glow {
-  background: linear-gradient(135deg, #e5c158 0%, #c99a2e 100%);
-  color: #08080a;
-  box-shadow: 0 0 24px rgba(212, 175, 55, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  background: #ffffff;
+  color: #000000;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
     filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -91,3 +91,10 @@
     scroll-behavior: auto;
   }
 }
+
+
+/* NOT3METQ monochrome portal theme */
+html, body, #root { background-color: #000000; }
+.glass-surface, .glass-surface-gold { background: #050505; border-color: rgba(255,255,255,.10); }
+.btn-gold-glow { background: #ffffff; color: #000000; box-shadow: 0 0 22px rgba(255,255,255,.10); }
+.btn-gold-glow:hover:not(:disabled) { box-shadow: 0 0 30px rgba(255,255,255,.18); }
