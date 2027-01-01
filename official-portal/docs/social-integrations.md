@@ -10,8 +10,6 @@ GitHub OAuth is configured only on Vercel for this rollout. Create a GitHub OAut
 
 | Provider | Vercel production callback | Required provider credentials |
 | --- | --- | --- |
-| Meta (Facebook + Instagram) | https://not3metq-official-portal.vercel.app/api/integrations/meta/callback | Meta App ID and App Secret |
-| X | https://not3metq-official-portal.vercel.app/api/integrations/x/callback | X OAuth 2.0 Client ID and Client Secret (if confidential client) |
 | Google / YouTube | https://not3metq-official-portal.vercel.app/api/integrations/google/callback | Google OAuth Client ID and Client Secret |
 | GitHub | https://not3metq-official-portal.vercel.app/api/integrations/github/callback | GitHub OAuth App Client ID and Client Secret |
 
@@ -23,14 +21,6 @@ Add provider credentials only in the hosting provider's server-side Environment 
 
     INTEGRATION_STATE_SECRET=
     INTEGRATION_TOKEN_ENCRYPTION_KEY=
-
-    META_CLIENT_ID=
-    META_CLIENT_SECRET=
-    META_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/meta/callback
-
-    X_CLIENT_ID=
-    X_CLIENT_SECRET=
-    X_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/x/callback
 
     GOOGLE_OAUTH_CLIENT_ID=
     GOOGLE_OAUTH_CLIENT_SECRET=
@@ -59,8 +49,6 @@ Provider credentials are configured by name in Vercel, but their secret values a
 
 ## Requested permissions
 
-- Meta: request only the minimum permissions needed for the approved use case. Instagram account type, Meta app mode, business/page association, and app review can limit availability.
-- X: request least-privilege OAuth 2.0 scopes; write/post scopes require explicit user consent and applicable X API access.
 - Google/YouTube: requests `youtube` (manage YouTube account), `youtube.force-ssl` (edit/delete supported videos, ratings, comments and captions), and `yt-analytics.readonly` (read analytics). This enables broad YouTube Data API management, but does not guarantee every YouTube Studio or Content ID feature; each API method, channel eligibility, quota, and Google verification requirements still apply. Existing connections must use **Reconnect · update YouTube permissions** and consent to the expanded scopes.
 
 ## Database migration
@@ -79,7 +67,7 @@ The portal includes a transactional migration runner. The maintainer reported th
 
 ## Current implementation and deployment status
 
-The server-side OAuth routes, state validation, encrypted token persistence, connection status UI, refresh/revoke controls, and route-level tests are implemented in source. Independent OAuth state-signing and token-encryption secrets are intended to be configured in Vercel. Confirm the current Vercel environment before relying on production connectivity. The production database migration was reported successful by the maintainer.
+The server-side Google and GitHub OAuth routes, state validation, encrypted token persistence, connection status UI, refresh/revoke controls, and route-level tests are implemented in source. Independent OAuth state-signing and token-encryption secrets are intended to be configured in Vercel. Confirm the current Vercel environment before relying on production connectivity. The production database migration was reported successful by the maintainer.
 
 The source contains Google and GitHub OAuth configuration support. Environment-variable presence and successful authorization must be checked independently; no live account connection is assumed. Google OAuth now requests YouTube account-management, force-SSL management, and read-only analytics scopes. Existing Google connections must reconnect to grant the expanded permissions.
 
@@ -87,17 +75,14 @@ The source contains Google and GitHub OAuth configuration support. Environment-v
 
 The portal has authenticated connect routes:
 
-- GET /api/integrations/meta/connect
-- GET /api/integrations/x/connect
 - GET /api/integrations/google/connect
 - GET /api/integrations/github/connect
 
-The matching callback routes are the redirect URIs listed above. OAuth state is random, hashed before storage, expires after ten minutes, and is consumed once. X and Google use PKCE. Access and refresh tokens are encrypted server-side with AES-256-GCM before storage. The authenticated status endpoint returns provider labels and connection metadata only; it never returns token ciphertext or plaintext.
+The matching callback routes are the redirect URIs listed above. OAuth state is random, hashed before storage, expires after ten minutes, and is consumed once. Google uses PKCE. Access and refresh tokens are encrypted server-side with AES-256-GCM before storage. The authenticated status endpoint returns provider labels and connection metadata only; it never returns token ciphertext or plaintext.
 
 Important limitations:
 
-- Meta app review and business/page eligibility may be required for Instagram-related scopes. The current flow obtains a Meta user authorization and attempts to find a linked Instagram business account; it does not publish to Instagram or Facebook Pages.
-- X and Google access tokens can be refreshed using the encrypted refresh grant; the account panel exposes a manual refresh action. Meta long-lived tokens require provider-specific reauthorization and are not automatically refreshed. The portal's Disconnect control asks the provider to revoke the stored grant before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
+- Google access tokens can be refreshed using the encrypted refresh grant. GitHub OAuth App tokens require reauthorization. The portal's Disconnect control asks the provider to revoke the stored grant before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
 - The portal now exposes authenticated YouTube Data API operations for channel details, recent uploads via the channel uploads playlist, playlist listing/editing/deletion, video metadata/privacy editing, video deletion, comment listing, moderation, and comment deletion. Destructive actions require an explicit confirmation in the UI and a server-side confirmation flag. Video uploads, thumbnail/watermark uploads, live-stream controls, playlist-item reordering, captions, community posts, monetization, copyright/Content ID, and every Studio-only setting are not implemented in this release. API quotas, channel eligibility, and Google verification still apply.
 - GitHub OAuth uses the `read:user` and `user:email` scopes to identify the authorized GitHub account. It does not grant private repository access or repository write permissions.
 - ChatGPT consumer-account login is not part of this OAuth flow. An OpenAI API integration is separate and is not currently configured.
