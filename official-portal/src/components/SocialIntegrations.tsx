@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubeVideoApi, type YouTubeCommentThread, type YouTubeVideoItem } from '../lib/api.ts';
+import { connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubeVideoApi, uploadYouTubeVideoApi, type YouTubeCommentThread, type YouTubeVideoItem } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -34,6 +34,7 @@ export function SocialIntegrations() {
   const [youtubeLoaded, setYoutubeLoaded] = useState(false);
   const [youtubeComments, setYoutubeComments] = useState<YouTubeCommentThread[]>([]);\n  const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
   const [youtubeAnalytics, setYoutubeAnalytics] = useState<{ columnHeaders?: Array<{ name?: string }>; rows?: Array<Array<string | number>> } | null>(null);
+  const [youtubeUploadFile, setYoutubeUploadFile] = useState<File | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -112,6 +113,37 @@ export function SocialIntegrations() {
       await loadYouTubeContent();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to delete YouTube video.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function uploadSelectedYouTubeVideo() {
+    if (!youtubeUploadFile) { setError('Choose a video file first.'); return; }
+    const title = window.prompt('YouTube video title:', youtubeUploadFile.name.replace(/\\.[^.]+$/, ''));
+    if (title === null || !title.trim()) return;
+    const description = window.prompt('YouTube video description:', '');
+    if (description === null) return;
+    const categoryId = window.prompt('YouTube category ID (22 is People & Blogs):', '22');
+    if (categoryId === null || !/^\\d{1,3}$/.test(categoryId.trim())) { setError('Enter a valid numeric YouTube category ID.'); return; }
+    const privacyInput = window.prompt('Upload privacy: private, unlisted, or public', 'private');
+    if (privacyInput === null) return;
+    const privacyStatus = privacyInput.trim().toLowerCase();
+    if (!['private', 'unlisted', 'public'].includes(privacyStatus)) { setError('Privacy must be private, unlisted, or public.'); return; }
+    if (!window.confirm(`Start uploading "${title.trim()}" (${(youtubeUploadFile.size / (1024 * 1024)).toFixed(1)} MB) to your YouTube channel?`)) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await uploadYouTubeVideoApi(youtubeUploadFile, {
+        title: title.trim(),
+        description,
+        categoryId: categoryId.trim(),
+        privacyStatus: privacyStatus as 'private' | 'unlisted' | 'public',
+      });
+      setYoutubeUploadFile(null);
+      await loadYouTubeContent();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to upload YouTube video.');
     } finally {
       setYoutubeBusy(false);
     }
@@ -296,6 +328,17 @@ export function SocialIntegrations() {
                           <button type="button" onClick={() => void loadYouTubeContent()} disabled={youtubeBusy}
                             className="rounded-lg border border-[#d4af37]/35 px-3 py-1.5 text-[11px] text-[#f5d77a] disabled:opacity-50">
                             {youtubeBusy ? 'Loading…' : youtubeLoaded ? 'Refresh channel content' : 'Load channel content'}
+                          </button>
+                        </div>
+                        <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-3">
+                          <p className="text-xs font-medium text-[#f5d77a]">Upload a video</p>
+                          <p className="mt-1 text-[10px] text-[#a1a1aa]">Uploads default to private. Public or unlisted uploads require a separate confirmation.</p>
+                          <input type="file" accept="video/*" onChange={(event) => setYoutubeUploadFile(event.target.files?.[0] ?? null)}
+                            className="mt-2 block w-full text-[11px] text-[#d4d4d8] file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-[11px] file:text-[#f5f5f7]" />
+                          {youtubeUploadFile && <p className="mt-1 text-[10px] text-[#a1a1aa]">{youtubeUploadFile.name}</p>}
+                          <button type="button" onClick={() => void uploadSelectedYouTubeVideo()} disabled={youtubeBusy || !youtubeUploadFile}
+                            className="mt-2 rounded-lg border border-[#d4af37]/35 px-3 py-1.5 text-[11px] text-[#f5d77a] disabled:opacity-50">
+                            {youtubeBusy ? 'Working…' : 'Upload video'}
                           </button>
                         </div>
                         <div className="mt-3">
