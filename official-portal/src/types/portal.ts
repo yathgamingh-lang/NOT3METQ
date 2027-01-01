@@ -101,7 +101,10 @@ export interface PortalDisplaySettings {
   ownerContactEmail: string;
 }
 
+export interface MfaStatus { emailVerified: boolean; authenticatorEnabled: boolean; recoveryAcknowledged: boolean; required: boolean; deadline: string; complete: boolean; }
+
 export interface MePayload {
+  mfa: MfaStatus;
   user: PortalUser;
   isAdmin: boolean;
   canClaimInitialAdmin: boolean;
