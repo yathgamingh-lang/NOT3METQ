@@ -180,6 +180,34 @@ export function createApp() {
   }
 
   // YouTube Data API actions are scoped to the authenticated user's encrypted Google OAuth connection.
+  app.post('/api/youtube/uploads/session', requireAuth, async (req: AuthRequest, res) => {
+    const body = req.body ?? {};
+    const validSize = Number.isSafeInteger(body.fileSizeBytes) && body.fileSizeBytes > 0 && body.fileSizeBytes <= 256 * 1024 * 1024 * 1024;
+    const validMime = typeof body.mimeType === 'string' && /^video\\/[a-z0-9.+-]+$/i.test(body.mimeType);
+    if (body.confirmUpload !== true || typeof body.title !== 'string' || body.title.trim().length < 1 || body.title.length > 100 ||
+      typeof body.description !== 'string' || body.description.length > 5000 ||
+      typeof body.categoryId !== 'string' || !/^\\d{1,3}$/.test(body.categoryId) ||
+      !['private', 'unlisted', 'public'].includes(body.privacyStatus) || !validMime || !validSize ||
+      (body.privacyStatus !== 'private' && body.confirmPublish !== true)) {
+      res.status(400).json({ error: 'Invalid upload metadata. Confirm the upload explicitly; public or unlisted uploads need a separate publish confirmation.' }); return;
+    }
+    try {
+      const { createYouTubeUploadSession } = await import('./src/lib/youtube-api.ts');
+      const result = await createYouTubeUploadSession(req.dbUser!.uid, {
+        title: body.title.trim(),
+        description: body.description,
+        categoryId: body.categoryId,
+        privacyStatus: body.privacyStatus,
+        mimeType: body.mimeType,
+        fileSizeBytes: body.fileSizeBytes,
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(result);
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to create YouTube upload session.' });
+    }
+  });
+
   app.get('/api/youtube/channel', requireAuth, async (req: AuthRequest, res) => {
     try {
       const { getYouTubeChannel } = await import('./src/lib/youtube-api.ts');
