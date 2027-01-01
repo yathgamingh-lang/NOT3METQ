@@ -220,6 +220,21 @@ export async function updateYouTubeVideoApi(videoId: string, payload: { title?: 
   await parseJsonOrThrow(res);
 }
 
+export async function setYouTubeThumbnailApi(videoId: string, file: File): Promise<void> {
+  if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+    throw new Error('Choose a JPEG or PNG thumbnail under 2 MB.');
+  }
+  if (!window.confirm('Replace this video’s YouTube thumbnail with the selected image?')) throw new Error('Thumbnail update cancelled.');
+  const form = new FormData();
+  form.append('thumbnail', file);
+  form.append('confirm', 'true');
+  const res = await authFetch(`/api/youtube/videos/${encodeURIComponent(videoId)}/thumbnail`, {
+    method: 'POST',
+    body: form,
+  });
+  await parseJsonOrThrow(res);
+}
+
 export async function deleteYouTubeVideoApi(videoId: string): Promise<void> {
   const res = await authFetch(`/api/youtube/videos/${encodeURIComponent(videoId)}`, { method: 'DELETE', body: JSON.stringify({ confirm: true }) });
   await parseJsonOrThrow(res);
