@@ -4,7 +4,6 @@ import { db } from '../db/index.ts';
 import { decryptIntegrationToken, encryptIntegrationToken } from './integration-token-crypto.ts';
 
 const ISSUER = 'NOT3METQ';
-const DEADLINE = new Date('2027-01-20T23:59:59.999+05:30');
 const SECRET = () => process.env['INTEGRATION_STATE_SECRET']?.trim() || '';
 
 function digest(value: string): string {
@@ -59,9 +58,9 @@ export async function getMfaStatus(uid: string) {
     emailVerified: Boolean(row?.['email_verified_at']),
     authenticatorEnabled: Boolean(row?.['enabled_at']),
     recoveryAcknowledged: Boolean(row?.['recovery_acknowledged_at']),
-    required: true,
-    enforcementActive: Date.now() > DEADLINE.getTime(),
-    deadline: DEADLINE.toISOString(),
+    required: false,
+    enforcementActive: false,
+    deadline: '',
     complete: Boolean(row?.['email_verified_at'] && row?.['enabled_at'] && row?.['recovery_acknowledged_at']),
   };
 }
@@ -166,5 +165,5 @@ export function verifyMfaSession(uid: string, token: string | undefined): boolea
 }
 
 export function isMfaEnforcementActive(): boolean {
-  return Date.now() > DEADLINE.getTime();
+  return false;
 }
