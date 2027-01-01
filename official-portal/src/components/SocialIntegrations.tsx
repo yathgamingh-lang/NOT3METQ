@@ -78,10 +78,16 @@ export function SocialIntegrations() {
     if (title === null) return;
     const description = window.prompt('Update video description:', video.snippet?.description ?? '');
     if (description === null) return;
+    const tagsInput = window.prompt('Video tags (comma separated; leave blank for none):', '');
+    if (tagsInput === null) return;
+    const privacyInput = window.prompt('Privacy: private, unlisted, or public', 'private');
+    if (privacyInput === null) return;
+    const privacyStatus = privacyInput.trim().toLowerCase();
+    if (!['private', 'unlisted', 'public'].includes(privacyStatus)) { setError('Privacy must be private, unlisted, or public.'); return; }
     setYoutubeBusy(true);
     setError(null);
     try {
-      await updateYouTubeVideoApi(videoId, { title: title.trim(), description });
+      await updateYouTubeVideoApi(videoId, { title: title.trim(), description, tags: tagsInput.split(',').map((tag) => tag.trim()).filter(Boolean), privacyStatus: privacyStatus as 'private' | 'unlisted' | 'public' });
       await loadYouTubeContent();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update YouTube video.');
@@ -207,7 +213,7 @@ export function SocialIntegrations() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium text-[#f5f5f7]">{LABELS[provider.provider] ?? provider.provider}</p>
                   <span className={connection ? 'text-xs text-emerald-300' : 'text-xs text-[#f5c542]'}>
-                    {connection ? 'Google account connected' : provider.configured ? 'Ready to connect' : 'Setup required'}
+                    {connection ? 'Account connected' : provider.configured ? 'Ready to connect' : 'Setup required'}
                   </span>
                 </div>
                 {provider.missing.length > 0 && (
@@ -249,7 +255,7 @@ export function SocialIntegrations() {
                                   <p className="mt-1 line-clamp-2 text-[10px] text-[#a1a1aa]">{video.snippet?.description ?? 'No description'}</p>
                                   <div className="mt-2 flex flex-wrap gap-2">
                                     <button type="button" disabled={youtubeBusy || !videoId} onClick={() => void editYouTubeVideo(video)}
-                                      className="rounded-md border border-[#d4af37]/30 px-2 py-1 text-[10px] text-[#f5d77a] disabled:opacity-50">Edit title + description</button>
+                                      className="rounded-md border border-[#d4af37]/30 px-2 py-1 text-[10px] text-[#f5d77a] disabled:opacity-50">Edit metadata + privacy</button>
                                     <button type="button" disabled={youtubeBusy || !videoId} onClick={() => void removeYouTubeVideo(video)}
                                       className="rounded-md border border-red-400/30 px-2 py-1 text-[10px] text-red-300 disabled:opacity-50">Delete video</button>
                                     <button type="button" disabled={youtubeBusy || !videoId} onClick={() => videoId && void showYouTubeComments(videoId)}
