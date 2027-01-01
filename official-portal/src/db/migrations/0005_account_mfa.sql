@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS account_mfa (
   email_code_hash TEXT,
   email_code_expires_at TIMESTAMP,
   email_code_attempts INTEGER NOT NULL DEFAULT 0,
+  email_last_sent_at TIMESTAMP,
   email_verified_at TIMESTAMP,
   pending_secret_ciphertext TEXT,
   totp_secret_ciphertext TEXT,
