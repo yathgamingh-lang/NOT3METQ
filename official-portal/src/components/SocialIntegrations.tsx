@@ -15,7 +15,8 @@ interface IntegrationStatus {
   connections?: Array<{ provider: string; accountLabel: string | null; scopes?: string | null; expiresAt: string | null; updatedAt: string }>;
 }
 
-const YOUTUBE_READ_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
+const YOUTUBE_MANAGE_SCOPE = 'https://www.googleapis.com/auth/youtube';
+const YOUTUBE_EDIT_SCOPE = 'https://www.googleapis.com/auth/youtube.force-ssl';
 const LABELS: Record<string, string> = {
   meta: 'Instagram + Facebook (Meta)',
   x: 'X',
@@ -81,7 +82,7 @@ export function SocialIntegrations() {
           {status.providers.filter((provider) => provider.provider === 'google' || provider.provider === 'github').map((provider) => {
             const connection = status.connections?.find((item) => item.provider === provider.provider);
             const googleScopes = connection?.scopes?.split(/[\s,]+/) ?? [];
-            const youtubePermissionGranted = googleScopes.includes(YOUTUBE_READ_SCOPE);
+            const youtubePermissionGranted = googleScopes.includes(YOUTUBE_MANAGE_SCOPE) || googleScopes.includes(YOUTUBE_EDIT_SCOPE);
             const youtubeChannelVerified = Boolean(connection?.accountLabel?.startsWith('YouTube: '));
             const googleAccountLabel = connection?.accountLabel?.includes(' · Google: ')
               ? connection.accountLabel.split(' · Google: ')[1]
@@ -111,7 +112,7 @@ export function SocialIntegrations() {
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <span className="text-[#d4d4d8]">YouTube channel access</span>
                       <span className={youtubeChannelVerified ? 'text-emerald-300' : 'text-[#f5c542]'}>
-                        {youtubeChannelVerified ? 'Verified · channel found' : youtubePermissionGranted ? 'Permission granted · channel not verified' : 'Not connected / permission not confirmed'}
+                        {youtubeChannelVerified ? 'Verified · channel found' : youtubePermissionGranted ? 'Management permission granted · channel not verified' : 'Management permission not confirmed'}
                       </span>
                     </div>
                     {connection && <p className="mt-2 text-[11px] text-[#a1a1aa]">Google account: {googleAccountLabel || 'Authorized account'}</p>}
@@ -143,12 +144,12 @@ export function SocialIntegrations() {
                     </button>
                   </div>
                 )}
-                {provider.configured && !connection && (
+                {provider.configured && (!connection || provider.provider === 'google') && (
                   <a
                     href={`/api/integrations/${provider.provider}/connect`}
                     className="mt-3 inline-flex items-center rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-2 text-xs font-medium text-[#f5d77a] transition hover:bg-[#d4af37]/20 focus:outline-none focus:ring-2 focus:ring-[#d4af37]"
                   >
-                    Connect account
+                    {connection && provider.provider === 'google' ? 'Reconnect · update YouTube permissions' : 'Connect account'}
                   </a>
                 )}
               </div>
