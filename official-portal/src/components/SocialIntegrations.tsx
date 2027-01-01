@@ -157,7 +157,7 @@ export function SocialIntegrations() {
           })}
           <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#a1a1aa]">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
-            {status.note} YouTube is marked verified only when the authorized token includes the read-only scope and a channel lookup succeeds.
+            {status.note} YouTube channel verification means the authorized Google token successfully found a channel. OAuth permissions are configured, but channel-management API actions are not exposed in this portal yet.
           </p>
         </div>
       )}
