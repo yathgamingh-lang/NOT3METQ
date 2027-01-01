@@ -262,3 +262,10 @@ export async function deleteYouTubePlaylistApi(playlistId: string): Promise<void
   const res = await authFetch(`/api/youtube/playlists/${encodeURIComponent(playlistId)}`, { method: 'DELETE', body: JSON.stringify({ confirm: true }) });
   await parseJsonOrThrow(res);
 }
+
+
+export async function fetchYouTubeAnalyticsApi(startDate: string, endDate: string): Promise<{ columnHeaders?: Array<{ name?: string }>; rows?: Array<Array<string | number>> }> {
+  const query = new URLSearchParams({ startDate, endDate });
+  const res = await authFetch(`/api/youtube/analytics?${query.toString()}`);
+  return parseJsonOrThrow(res);
+}
