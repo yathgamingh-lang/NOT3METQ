@@ -387,3 +387,22 @@ export async function replyYouTubeCommentApi(parentId: string, textOriginal: str
   });
   await parseJsonOrThrow(res);
 }
+
+export async function fetchMfaStatusApi(): Promise<import('../types/portal.ts').MfaStatus> {
+  return parseJsonOrThrow(await authFetch('/api/security/mfa/status'));
+}
+export async function sendMfaEmailCodeApi(): Promise<void> {
+  await parseJsonOrThrow(await authFetch('/api/security/mfa/email-code', { method: 'POST' }));
+}
+export async function verifyMfaEmailCodeApi(code: string): Promise<void> {
+  await parseJsonOrThrow(await authFetch('/api/security/mfa/verify-email', { method: 'POST', body: JSON.stringify({ code }) }));
+}
+export async function startMfaAuthenticatorApi(): Promise<{ secret: string; otpauthUrl: string }> {
+  return parseJsonOrThrow(await authFetch('/api/security/mfa/authenticator/start', { method: 'POST' }));
+}
+export async function confirmMfaAuthenticatorApi(code: string): Promise<{ enabled: boolean; recoveryCodes: string[] }> {
+  return parseJsonOrThrow(await authFetch('/api/security/mfa/authenticator/confirm', { method: 'POST', body: JSON.stringify({ code }) }));
+}
+export async function acknowledgeMfaRecoveryCodesApi(): Promise<void> {
+  await parseJsonOrThrow(await authFetch('/api/security/mfa/recovery/acknowledge', { method: 'POST' }));
+}
