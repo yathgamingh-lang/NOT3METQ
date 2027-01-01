@@ -311,6 +311,27 @@ export function createApp() {
     }
   });
 
+  app.post('/api/youtube/playlists', requireAuth, async (req: AuthRequest, res) => {
+    const body = req.body ?? {};
+    if (body.confirmCreate !== true || typeof body.title !== 'string' || body.title.trim().length < 1 || body.title.length > 150 ||
+      typeof body.description !== 'string' || body.description.length > 5000 ||
+      !['private', 'unlisted', 'public'].includes(body.privacyStatus) ||
+      (body.privacyStatus !== 'private' && body.confirmPublish !== true)) {
+      res.status(400).json({ error: 'Invalid playlist metadata. Confirm creation explicitly; public or unlisted playlists need a separate publish confirmation.' }); return;
+    }
+    try {
+      const { createYouTubePlaylist } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.status(201).json({ playlist: await createYouTubePlaylist(req.dbUser!.uid, {
+        title: body.title.trim(),
+        description: body.description,
+        privacyStatus: body.privacyStatus,
+      }) });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to create YouTube playlist.' });
+    }
+  });
+
   app.get('/api/youtube/playlists/:id/items', requireAuth, async (req: AuthRequest, res) => {
     const playlistId = String(req.params['id'] ?? '');
     if (!/^[A-Za-z0-9_-]{6,64}$/.test(playlistId)) { res.status(400).json({ error: 'Invalid playlist ID.' }); return; }
@@ -389,6 +410,21 @@ export function createApp() {
       res.json({ playlist: await updateYouTubePlaylist(req.dbUser!.uid, playlistId, body) });
     } catch (error) {
       res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to update YouTube playlist.' });
+    }
+  });
+
+  app.post('/api/youtube/comments/:id/replies', requireAuth, async (req: AuthRequest, res) => {
+    const parentId = String(req.params['id'] ?? '');
+    const textOriginal = typeof req.body?.textOriginal === 'string' ? req.body.textOriginal.trim() : '';
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(parentId) || !textOriginal || textOriginal.length > 10000 || req.body?.confirmReply !== true) {
+      res.status(400).json({ error: 'A valid parent comment, reply text, and explicit confirmation are required.' }); return;
+    }
+    try {
+      const { replyToYouTubeComment } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.status(201).json({ reply: await replyToYouTubeComment(req.dbUser!.uid, parentId, textOriginal) });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to reply to YouTube comment.' });
     }
   });
 
