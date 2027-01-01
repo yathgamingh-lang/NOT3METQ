@@ -105,3 +105,13 @@ export async function updateYouTubePlaylist(userUid: string, playlistId: string,
 export async function deleteYouTubeComment(userUid: string, commentId: string) {
   return youtubeRequest(userUid, `comments?id=${encodeURIComponent(commentId)}`, { method: 'DELETE' });
 }
+
+
+export async function moderateYouTubeComment(userUid: string, commentId: string, moderationStatus: 'heldForReview' | 'published' | 'rejected') {
+  const params = new URLSearchParams({ id: commentId, moderationStatus });
+  return youtubeRequest(userUid, `comments/setModerationStatus?${params.toString()}`, { method: 'POST', body: '' });
+}
+
+export async function deleteYouTubePlaylist(userUid: string, playlistId: string) {
+  return youtubeRequest(userUid, `playlists?id=${encodeURIComponent(playlistId)}`, { method: 'DELETE' });
+}
