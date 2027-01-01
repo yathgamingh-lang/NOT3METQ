@@ -32,7 +32,7 @@ function base32Decode(input: string): Buffer {
   }
   return Buffer.from(out);
 }
-function totp(secret: string, at = Date.now()): string {
+export function generateTotpCode(secret: string, at = Date.now()): string {
   const counter = Math.floor(at / 30000);
   const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(counter));
   const hmac = createHmac('sha1', base32Decode(secret)).update(msg).digest();
@@ -40,11 +40,11 @@ function totp(secret: string, at = Date.now()): string {
   const binary = ((hmac[offset]! & 127) << 24) | ((hmac[offset + 1]! & 255) << 16) | ((hmac[offset + 2]! & 255) << 8) | (hmac[offset + 3]! & 255);
   return String(binary % 1_000_000).padStart(6, '0');
 }
-function verifyTotp(secret: string, code: string): boolean {
+export function verifyAuthenticatorCode(secret: string, code: string, at = Date.now()): boolean {
   if (!/^\d{6}$/.test(code)) return false;
   const now = Date.now();
   return [-1, 0, 1].some((step) => {
-    const expected = Buffer.from(totp(secret, now + step * 30000));
+    const expected = Buffer.from(generateTotpCode(secret, at + step * 30000));
     const actual = Buffer.from(code);
     return expected.length === actual.length && timingSafeEqual(expected, actual);
   });
@@ -97,7 +97,7 @@ export async function confirmAuthenticatorSetup(uid: string, code: string) {
   const encrypted = row?.['pending_secret_ciphertext'];
   if (typeof encrypted !== 'string') throw new Error('Start authenticator setup first.');
   const secret = decryptIntegrationToken(encrypted);
-  if (!verifyTotp(secret, code)) return null;
+  if (!verifyAuthenticatorCode(secret, code)) return null;
   const recoveryCodes = Array.from({ length: 10 }, () => {
     const raw = randomBytes(5).toString('hex').toUpperCase();
     return raw.slice(0, 5) + '-' + raw.slice(5);
@@ -113,7 +113,7 @@ export async function acknowledgeRecoveryCodes(uid: string) {
 export async function verifyMfaLoginCode(uid: string, code: string) {
   const row = await rowFor(uid);
   if (!row || typeof row['totp_secret_ciphertext'] !== 'string' || !row['enabled_at']) return false;
-  return verifyTotp(decryptIntegrationToken(row['totp_secret_ciphertext']), code);
+  return verifyAuthenticatorCode(decryptIntegrationToken(row['totp_secret_ciphertext']), code);
 }
 export async function verifyMfaRecoveryCode(uid: string, code: string) {
   const row = await rowFor(uid);
