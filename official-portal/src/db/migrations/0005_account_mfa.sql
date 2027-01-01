@@ -14,3 +14,5 @@ CREATE TABLE IF NOT EXISTS account_mfa (
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_account_mfa_deadline ON account_mfa (enabled_at, recovery_acknowledged_at);
+
+ALTER TABLE account_mfa ADD COLUMN IF NOT EXISTS email_last_sent_at TIMESTAMP;
