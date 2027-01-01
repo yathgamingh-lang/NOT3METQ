@@ -61,7 +61,7 @@ Only the provider-owned app ID/client ID and app secret/client secret are still 
 
 - Meta: request only the minimum permissions needed for the approved use case. Instagram account type, Meta app mode, business/page association, and app review can limit availability.
 - X: request least-privilege OAuth 2.0 scopes; write/post scopes require explicit user consent and applicable X API access.
-- Google/YouTube: current scope is read-only YouTube access. Request write scopes separately only if a clearly defined feature requires them.
+- Google/YouTube: requests `youtube` (manage YouTube account), `youtube.force-ssl` (edit/delete supported videos, ratings, comments and captions), and `yt-analytics.readonly` (read analytics). This enables broad YouTube Data API management, but does not guarantee every YouTube Studio or Content ID feature; each API method, channel eligibility, quota, and Google verification requirements still apply. Existing connections must use **Reconnect · update YouTube permissions** and consent to the expanded scopes.
 
 ## Database migration
 
