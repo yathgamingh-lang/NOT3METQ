@@ -30,7 +30,7 @@ Send the key in the HTTP Authorization header: `Authorization: Bearer ntq_live_y
 | GET | /v1/youtube/videos/:id/comments | youtube.comments.read |
 | PATCH | /v1/youtube/videos/:id | youtube.videos.write |
 
-Video metadata PATCH requires `confirm: true`. Changing visibility to public or unlisted also requires `confirmPublish: true`. The gateway enforces 60 requests per rolling minute per key. A 429 response includes `Retry-After`.
+Video metadata PATCH requires `confirm: true`. Changing visibility to public or unlisted also requires `confirmPublish: true`. The gateway enforces a per-key 60-request limit in a 60-second fixed window. Requests beyond the limit receive HTTP 429 with `Retry-After: 60`.
 
 ## Example: read your GitHub profile
 
@@ -52,4 +52,4 @@ Use the Build app's server-side secret setting for NOT3METQ_API_KEY. Call the ga
 
 ## Current limitations
 
-This is a scoped gateway, not a universal proxy for every Google, YouTube, GitHub, Cloudflare, or Gemini feature. The gateway exposes the endpoints listed above. GitHub access is read-only profile access; repository contents, issues, and write operations are not exposed. Broader Google APIs and Gemini generation proxying are not exposed by this version. Provider API availability, OAuth scopes, quotas, and platform restrictions still apply. No automatic publishing is performed by this gateway.
+This is a scoped gateway, not a universal proxy for every Google, YouTube, GitHub, Cloudflare, or Gemini feature. The gateway exposes only the endpoints listed above. YouTube upload sessions, thumbnail changes, and other portal-only actions are not part of this `/v1` key gateway. GitHub access is read-only profile access; repository contents, issues, and write operations are not exposed. Broader Google APIs and Gemini generation proxying are not exposed by this version. Provider API availability, OAuth scopes, quotas, and platform restrictions still apply. No automatic publishing is performed by this gateway.
