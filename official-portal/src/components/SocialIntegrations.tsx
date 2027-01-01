@@ -12,13 +12,14 @@ interface IntegrationStatus {
   sharedSecurityReady: boolean;
   providers: ProviderStatus[];
   note: string;
-  connections?: Array<{ provider: string; accountLabel: string | null; expiresAt: string | null; updatedAt: string }>;
+  connections?: Array<{ provider: string; accountLabel: string | null; scopes?: string | null; expiresAt: string | null; updatedAt: string }>;
 }
 
+const YOUTUBE_READ_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
 const LABELS: Record<string, string> = {
   meta: 'Instagram + Facebook (Meta)',
   x: 'X',
-  google: 'Google + YouTube',
+  google: 'Google',
   github: 'GitHub',
 };
 
@@ -77,57 +78,79 @@ export function SocialIntegrations() {
       {!status && !error && <p className="mt-4 flex items-center gap-2 text-xs text-[#a1a1aa]"><Loader2 className="h-3.5 w-3.5 animate-spin" />Checking server configuration…</p>}
       {status && (
         <div className="mt-5 space-y-4">
-          {status.providers.filter((provider) => provider.provider === 'google' || provider.provider === 'github').map((provider) => (
-            <div key={provider.provider} className="rounded-xl border border-white/10 bg-black/20 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-medium text-[#f5f5f7]">{LABELS[provider.provider] ?? provider.provider}</p>
-                <span className={status.connections?.some((item) => item.provider === provider.provider) ? 'text-xs text-emerald-300' : provider.configured ? 'text-xs text-[#f5c542]' : 'text-xs text-[#f5c542]'}>
-                  {status.connections?.some((item) => item.provider === provider.provider)
-                    ? 'Account connected'
-                    : provider.configured ? 'Ready to connect' : 'Setup required'}
-                </span>
-              </div>
-              {provider.missing.length > 0 && (
-                <p className="mt-2 break-words text-[11px] leading-relaxed text-[#a1a1aa]">
-                  Add: {provider.missing.join(', ')}
-                </p>
-              )}
-              {status.connections?.filter((item) => item.provider === provider.provider).map((connection) => (
-                <div key={connection.provider} className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[11px] text-[#a1a1aa]">Connected as {connection.accountLabel || 'Authorized account'}</p>
-                  {provider.provider !== 'meta' && provider.provider !== 'github' && (
+          {status.providers.filter((provider) => provider.provider === 'google' || provider.provider === 'github').map((provider) => {
+            const connection = status.connections?.find((item) => item.provider === provider.provider);
+            const googleScopes = connection?.scopes?.split(/[\s,]+/) ?? [];
+            const youtubePermissionGranted = googleScopes.includes(YOUTUBE_READ_SCOPE);
+            const youtubeChannelVerified = Boolean(connection?.accountLabel?.startsWith('YouTube: '));
+            return (
+              <div key={provider.provider} className="rounded-xl border border-white/10 bg-black/20 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-[#f5f5f7]">{LABELS[provider.provider] ?? provider.provider}</p>
+                  <span className={connection ? 'text-xs text-emerald-300' : 'text-xs text-[#f5c542]'}>
+                    {connection ? 'Google account connected' : provider.configured ? 'Ready to connect' : 'Setup required'}
+                  </span>
+                </div>
+                {provider.missing.length > 0 && (
+                  <p className="mt-2 break-words text-[11px] leading-relaxed text-[#a1a1aa]">
+                    Add: {provider.missing.join(', ')}
+                  </p>
+                )}
+                {provider.provider === 'google' && (
+                  <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[#d4d4d8]">Google account</span>
+                      <span className={connection ? 'text-emerald-300' : 'text-[#f5c542]'}>{connection ? 'Connected' : 'Not connected'}</span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[#d4d4d8]">YouTube channel access</span>
+                      <span className={youtubeChannelVerified ? 'text-emerald-300' : 'text-[#f5c542]'}>
+                        {youtubeChannelVerified ? 'Verified · channel found' : youtubePermissionGranted ? 'Permission granted · channel not verified' : 'Not connected / permission not confirmed'}
+                      </span>
+                    </div>
+                    {connection && <p className="mt-2 text-[11px] text-[#a1a1aa]">Google account: {connection.accountLabel || 'Authorized account'}</p>}
+                    {youtubeChannelVerified && <p className="mt-1 text-[11px] text-[#a1a1aa]">{connection?.accountLabel}</p>}
+                  </div>
+                )}
+                {provider.provider === 'github' && connection && (
+                  <p className="mt-2 text-[11px] text-[#a1a1aa]">Connected as {connection.accountLabel || 'Authorized account'}</p>
+                )}
+                {connection && (
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                    {provider.provider === 'google' && (
+                      <button
+                        type="button"
+                        onClick={() => void refresh(provider.provider)}
+                        disabled={busyProvider === provider.provider}
+                        className="rounded-lg border border-[#d4af37]/30 px-3 py-1.5 text-[11px] text-[#f5d77a] transition hover:bg-[#d4af37]/10 disabled:opacity-50"
+                      >
+                        {busyProvider === provider.provider ? 'Working…' : 'Refresh access'}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => void refresh(provider.provider)}
+                      onClick={() => void disconnect(provider.provider)}
                       disabled={busyProvider === provider.provider}
-                      className="rounded-lg border border-[#d4af37]/30 px-3 py-1.5 text-[11px] text-[#f5d77a] transition hover:bg-[#d4af37]/10 disabled:opacity-50"
+                      className="rounded-lg border border-white/15 px-3 py-1.5 text-[11px] text-[#d4d4d8] transition hover:bg-white/10 disabled:opacity-50"
                     >
-                      {busyProvider === provider.provider ? 'Working…' : 'Refresh access'}
+                      {busyProvider === provider.provider ? 'Working…' : 'Disconnect'}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void disconnect(provider.provider)}
-                    disabled={busyProvider === provider.provider}
-                    className="rounded-lg border border-white/15 px-3 py-1.5 text-[11px] text-[#d4d4d8] transition hover:bg-white/10 disabled:opacity-50"
+                  </div>
+                )}
+                {provider.configured && !connection && (
+                  <a
+                    href={`/api/integrations/${provider.provider}/connect`}
+                    className="mt-3 inline-flex items-center rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-2 text-xs font-medium text-[#f5d77a] transition hover:bg-[#d4af37]/20 focus:outline-none focus:ring-2 focus:ring-[#d4af37]"
                   >
-                    {busyProvider === provider.provider ? 'Working…' : 'Disconnect'}
-                  </button>
-                </div>
-              ))}
-              {provider.configured && !status.connections?.some((item) => item.provider === provider.provider) && (
-                <a
-                  href={`/api/integrations/${provider.provider}/connect`}
-                  className="mt-3 inline-flex items-center rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-2 text-xs font-medium text-[#f5d77a] transition hover:bg-[#d4af37]/20 focus:outline-none focus:ring-2 focus:ring-[#d4af37]"
-                >
-                  Connect account
-                </a>
-              )}
-            </div>
-          ))}
+                    Connect account
+                  </a>
+                )}
+              </div>
+            );
+          })}
           <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#a1a1aa]">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
-            {status.note} Connected status is based on an encrypted server-side token record. X and Google access tokens can be refreshed from their stored refresh grants. Meta tokens require provider-specific reauthorization. Disconnect requests provider-side revocation before removing the local encrypted record.
+            {status.note} YouTube is marked verified only when the authorized token includes the read-only scope and a channel lookup succeeds.
           </p>
         </div>
       )}
