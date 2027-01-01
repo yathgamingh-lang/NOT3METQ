@@ -1,8 +1,6 @@
-export type IntegrationProvider = 'meta' | 'x' | 'google' | 'github';
+export type IntegrationProvider = 'google' | 'github';
 
 const PROVIDER_ENV: Record<IntegrationProvider, string[]> = {
-  meta: ['META_CLIENT_ID', 'META_CLIENT_SECRET', 'META_REDIRECT_URI'],
-  x: ['X_CLIENT_ID', 'X_CLIENT_SECRET', 'X_REDIRECT_URI'],
   google: ['GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI'],
   github: ['GITHUB_OAUTH_CLIENT_ID', 'GITHUB_OAUTH_CLIENT_SECRET', 'GITHUB_OAUTH_REDIRECT_URI'],
 };
