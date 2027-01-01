@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { connectIntegrationApi, disconnectIntegrationApi, fetchIntegrationStatusApi, refreshIntegrationApi } from '../lib/api.ts';
+import { connectIntegrationApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, refreshIntegrationApi, updateYouTubeVideoApi, type YouTubeVideoItem } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -27,7 +27,7 @@ const LABELS: Record<string, string> = {
 export function SocialIntegrations() {
   const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busyProvider, setBusyProvider] = useState<string | null>(null);
+  const [busyProvider, setBusyProvider] = useState<string | null>(null);\n  const [youtubeBusy, setYoutubeBusy] = useState(false);\n  const [youtubeVideos, setYoutubeVideos] = useState<YouTubeVideoItem[]>([]);\n  const [youtubePlaylists, setYoutubePlaylists] = useState<Array<{ id?: string; snippet?: { title?: string; description?: string } }>>([]);\n  const [youtubeLoaded, setYoutubeLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -53,6 +53,55 @@ export function SocialIntegrations() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to start provider authorization.');
       setBusyProvider(null);
+    }
+  }
+
+  async function loadYouTubeContent() {
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      const [videos, playlists] = await Promise.all([fetchYouTubeVideosApi(), fetchYouTubePlaylistsApi()]);
+      setYoutubeVideos(videos.items ?? []);
+      setYoutubePlaylists(playlists.items ?? []);
+      setYoutubeLoaded(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to load YouTube channel content.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function editYouTubeVideo(video: YouTubeVideoItem) {
+    const videoId = video.id?.videoId;
+    if (!videoId) return;
+    const title = window.prompt('Update video title:', video.snippet?.title ?? '');
+    if (title === null) return;
+    const description = window.prompt('Update video description:', video.snippet?.description ?? '');
+    if (description === null) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await updateYouTubeVideoApi(videoId, { title: title.trim(), description });
+      await loadYouTubeContent();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update YouTube video.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function removeYouTubeVideo(video: YouTubeVideoItem) {
+    const videoId = video.id?.videoId;
+    if (!videoId || !window.confirm(`Permanently delete YouTube video "${video.snippet?.title ?? videoId}"? This cannot be undone.`)) return;
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      await deleteYouTubeVideoApi(videoId);
+      await loadYouTubeContent();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to delete YouTube video.');
+    } finally {
+      setYoutubeBusy(false);
     }
   }
 
@@ -134,6 +183,44 @@ export function SocialIntegrations() {
                     </div>
                     {connection && <p className="mt-2 text-[11px] text-[#a1a1aa]">Google account: {googleAccountLabel || 'Authorized account'}</p>}
                     {youtubeChannelVerified && <p className="mt-1 text-[11px] text-[#a1a1aa]">{youtubeChannelLabel}</p>}
+                    {youtubePermissionGranted && (
+                      <div className="mt-3 border-t border-white/10 pt-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-medium text-[#f5d77a]">YouTube channel manager</p>
+                          <button type="button" onClick={() => void loadYouTubeContent()} disabled={youtubeBusy}
+                            className="rounded-lg border border-[#d4af37]/35 px-3 py-1.5 text-[11px] text-[#f5d77a] disabled:opacity-50">
+                            {youtubeBusy ? 'Loading…' : youtubeLoaded ? 'Refresh channel content' : 'Load channel content'}
+                          </button>
+                        </div>
+                        {youtubeLoaded && (
+                          <div className="mt-3 space-y-3">
+                            <p className="text-[11px] text-[#a1a1aa]">{youtubeVideos.length} recent videos · {youtubePlaylists.length} playlists</p>
+                            {youtubeVideos.map((video) => {
+                              const videoId = video.id?.videoId;
+                              return (
+                                <div key={videoId ?? video.snippet?.title} className="rounded-lg border border-white/10 bg-black/20 p-3">
+                                  <p className="text-xs font-medium text-[#f5f5f7]">{video.snippet?.title ?? 'Untitled video'}</p>
+                                  <p className="mt-1 line-clamp-2 text-[10px] text-[#a1a1aa]">{video.snippet?.description ?? 'No description'}</p>
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    <button type="button" disabled={youtubeBusy || !videoId} onClick={() => void editYouTubeVideo(video)}
+                                      className="rounded-md border border-[#d4af37]/30 px-2 py-1 text-[10px] text-[#f5d77a] disabled:opacity-50">Edit title + description</button>
+                                    <button type="button" disabled={youtubeBusy || !videoId} onClick={() => void removeYouTubeVideo(video)}
+                                      className="rounded-md border border-red-400/30 px-2 py-1 text-[10px] text-red-300 disabled:opacity-50">Delete video</button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                            {youtubePlaylists.length > 0 && (
+                              <div>
+                                <p className="mb-2 text-[11px] font-medium text-[#d4d4d8]">Playlists</p>
+                                {youtubePlaylists.map((playlist) => <p key={playlist.id} className="py-1 text-[11px] text-[#a1a1aa]">{playlist.snippet?.title ?? 'Untitled playlist'}</p>)}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                   </div>
                 )}
                 {provider.provider === 'github' && connection && (
@@ -176,7 +263,7 @@ export function SocialIntegrations() {
           })}
           <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[#a1a1aa]">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
-            {status.note} YouTube channel verification means the authorized Google token successfully found a channel. OAuth permissions are configured, but channel-management API actions are not exposed in this portal yet.
+            {status.note} YouTube channel verification means the authorized Google token successfully found a channel. Channel manager supports listing recent videos/playlists, editing video titles/descriptions, and deleting videos with confirmation. Other YouTube Studio features are not included.
           </p>
         </div>
       )}
