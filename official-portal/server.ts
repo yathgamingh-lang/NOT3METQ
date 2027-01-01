@@ -219,9 +219,18 @@ export function createApp() {
     if (!requireGatewayScope(res, key.scopes, 'google.profile.read')) return;
     try {
       const { getIntegrationConnections } = await import('./src/db/queries.ts');
-      const connections = await getIntegrationConnections(key.userUid);
+      const { getGoogleAccessToken } = await import('./src/lib/integration-oauth.ts');
+      const [connections, accessToken] = await Promise.all([
+        getIntegrationConnections(key.userUid),
+        getGoogleAccessToken(key.userUid),
+      ]);
+      const profileResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!profileResponse.ok) { res.status(502).json({ error: 'Google profile provider request failed.' }); return; }
+      const profile = await profileResponse.json();
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ user: { uid: key.userUid }, connectedProviders: connections.map((item) => ({ provider: item.provider, accountLabel: item.accountLabel, scopes: item.scopes })) });
+      res.json({ user: profile, connectedProviders: connections.map((item) => ({ provider: item.provider, accountLabel: item.accountLabel, scopes: item.scopes })) });
     } catch { res.status(500).json({ error: 'Unable to load connected account information.' }); }
   });
 
