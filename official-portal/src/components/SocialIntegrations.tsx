@@ -338,7 +338,7 @@ export function SocialIntegrations() {
                         <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-3">
                           <p className="text-xs font-medium text-[#f5d77a]">Upload a video</p>
                           <p className="mt-1 text-[10px] text-[#a1a1aa]">Uploads default to private. Public or unlisted uploads require a separate confirmation.</p>
-                          <input type="file" accept="video/*" onChange={(event) => setYoutubeUploadFile(event.target.files?.[0] ?? null)}
+                          <input key={youtubeUploadFile ? "video-selected" : "video-empty"} type="file" accept="video/*" onChange={(event) => setYoutubeUploadFile(event.target.files?.[0] ?? null)}
                             className="mt-2 block w-full text-[11px] text-[#d4d4d8] file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-[11px] file:text-[#f5f5f7]" />
                           {youtubeUploadFile && <p className="mt-1 text-[10px] text-[#a1a1aa]">{youtubeUploadFile.name}</p>}
                           <button type="button" onClick={() => void uploadSelectedYouTubeVideo()} disabled={youtubeBusy || !youtubeUploadFile}
