@@ -128,3 +128,16 @@ export async function verifyMfaRecoveryCode(uid: string, code: string) {
 export async function isMfaComplete(uid: string) {
   return (await getMfaStatus(uid)).complete;
 }
+
+export async function regenerateRecoveryCodes(uid: string, code: string) {
+  const row = await rowFor(uid);
+  if (!row || typeof row['totp_secret_ciphertext'] !== 'string' || !row['enabled_at']) return null;
+  if (!verifyTotp(decryptIntegrationToken(row['totp_secret_ciphertext']), code)) return null;
+  const recoveryCodes = Array.from({ length: 10 }, () => {
+    const raw = randomBytes(5).toString('hex').toUpperCase();
+    return raw.slice(0, 5) + '-' + raw.slice(5);
+  });
+  const hashes = recoveryCodes.map((item) => digest(uid + ':recovery:' + item));
+  await db.execute(sql`UPDATE account_mfa SET recovery_hashes = ${JSON.stringify(hashes)}, recovery_acknowledged_at = NULL, updated_at = NOW() WHERE user_uid = ${uid}`);
+  return recoveryCodes;
+}
