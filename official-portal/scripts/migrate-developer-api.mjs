@@ -2,8 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
+import dotenv from 'dotenv';
 
 const here = dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: resolve(here, '../.env.local') });
 const migrationPaths = [
   resolve(here, '../src/db/migrations/0003_developer_api_keys.sql'),
   resolve(here, '../src/db/migrations/0004_developer_api_rate_limits.sql'),
