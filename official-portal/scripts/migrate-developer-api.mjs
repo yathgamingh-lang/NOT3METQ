@@ -7,6 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const migrationPaths = [
   resolve(here, '../src/db/migrations/0003_developer_api_keys.sql'),
   resolve(here, '../src/db/migrations/0004_developer_api_rate_limits.sql'),
+  resolve(here, '../src/db/migrations/0005_account_mfa.sql'),
 ];
 const connectionString = process.env.DATABASE_URL?.trim();
 if (!connectionString) {
@@ -20,7 +21,7 @@ try {
     await client.query('BEGIN');
     for (const path of migrationPaths) await client.query(await readFile(path, 'utf8'));
     await client.query('COMMIT');
-    console.log('NOT3METQ developer API migrations 0003 and 0004 applied successfully.');
+    console.log('NOT3METQ database migrations 0003, 0004, and 0005 applied successfully.');
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
