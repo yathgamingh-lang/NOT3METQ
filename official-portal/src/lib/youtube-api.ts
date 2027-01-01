@@ -219,3 +219,27 @@ export async function deleteYouTubePlaylistItem(userUid: string, playlistId: str
   if (!item || snippet.playlistId !== playlistId) throw new Error('Playlist item not found in this playlist.');
   return youtubeRequest(userUid, `playlistItems?id=${encodeURIComponent(itemId)}`, { method: 'DELETE' });
 }
+
+
+export async function createYouTubePlaylist(userUid: string, input: {
+  title: string;
+  description: string;
+  privacyStatus: 'private' | 'unlisted' | 'public';
+}) {
+  return youtubeRequest(userUid, 'playlists?part=snippet,status', {
+    method: 'POST',
+    body: JSON.stringify({
+      snippet: { title: input.title, description: input.description },
+      status: { privacyStatus: input.privacyStatus },
+    }),
+  });
+}
+
+export async function replyToYouTubeComment(userUid: string, parentId: string, textOriginal: string) {
+  return youtubeRequest(userUid, 'comments?part=snippet', {
+    method: 'POST',
+    body: JSON.stringify({
+      snippet: { parentId, textOriginal },
+    }),
+  });
+}
