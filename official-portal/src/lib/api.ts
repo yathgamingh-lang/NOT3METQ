@@ -211,7 +211,7 @@ export async function fetchYouTubeVideosApi(): Promise<{ items?: YouTubeVideoIte
   return parseJsonOrThrow(res);
 }
 
-export async function updateYouTubeVideoApi(videoId: string, payload: { title?: string; description?: string; privacyStatus?: 'private' | 'unlisted' | 'public' }): Promise<void> {
+export async function updateYouTubeVideoApi(videoId: string, payload: { title?: string; description?: string; tags?: string[]; categoryId?: string; privacyStatus?: 'private' | 'unlisted' | 'public' }): Promise<void> {
   const res = await authFetch(`/api/youtube/videos/${encodeURIComponent(videoId)}`, { method: 'PATCH', body: JSON.stringify(payload) });
   await parseJsonOrThrow(res);
 }
