@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubeVideoApi, type YouTubeCommentThread, type YouTubeVideoItem } from '../lib/api.ts';
+import { connectIntegrationApi, deleteYouTubeCommentApi, deleteYouTubePlaylistApi, deleteYouTubeVideoApi, disconnectIntegrationApi, fetchIntegrationStatusApi, fetchYouTubeAnalyticsApi, fetchYouTubeCommentsApi, fetchYouTubePlaylistsApi, fetchYouTubeVideosApi, moderateYouTubeCommentApi, refreshIntegrationApi, updateYouTubePlaylistApi, updateYouTubeVideoApi, type YouTubeCommentThread, type YouTubeVideoItem } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -32,7 +32,7 @@ export function SocialIntegrations() {
   const [youtubeVideos, setYoutubeVideos] = useState<YouTubeVideoItem[]>([]);
   const [youtubePlaylists, setYoutubePlaylists] = useState<Array<{ id?: string; snippet?: { title?: string; description?: string } }>>([]);
   const [youtubeLoaded, setYoutubeLoaded] = useState(false);
-  const [youtubeComments, setYoutubeComments] = useState<YouTubeCommentThread[]>([]);\n  const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
+  const [youtubeComments, setYoutubeComments] = useState<YouTubeCommentThread[]>([]);\n  const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);\n  const [youtubeAnalytics, setYoutubeAnalytics] = useState<{ columnHeaders?: Array<{ name?: string }>; rows?: Array<Array<string | number>> } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -111,6 +111,23 @@ export function SocialIntegrations() {
       await loadYouTubeContent();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to delete YouTube video.');
+    } finally {
+      setYoutubeBusy(false);
+    }
+  }
+
+  async function loadYouTubeAnalytics() {
+    setYoutubeBusy(true);
+    setError(null);
+    try {
+      const end = new Date();
+      end.setDate(end.getDate() - 1);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 27);
+      const format = (date: Date) => date.toISOString().slice(0, 10);
+      setYoutubeAnalytics(await fetchYouTubeAnalyticsApi(format(start), format(end)));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to load YouTube analytics.');
     } finally {
       setYoutubeBusy(false);
     }
@@ -275,6 +292,22 @@ export function SocialIntegrations() {
                             className="rounded-lg border border-[#d4af37]/35 px-3 py-1.5 text-[11px] text-[#f5d77a] disabled:opacity-50">
                             {youtubeBusy ? 'Loading…' : youtubeLoaded ? 'Refresh channel content' : 'Load channel content'}
                           </button>
+                        </div>
+                        <div className="mt-3">
+                          <button type="button" onClick={() => void loadYouTubeAnalytics()} disabled={youtubeBusy}
+                            className="rounded-lg border border-white/15 px-3 py-1.5 text-[11px] text-[#d4d4d8] disabled:opacity-50">
+                            {youtubeBusy ? 'Loading…' : 'Load last 28 days analytics'}
+                          </button>
+                          {youtubeAnalytics && (
+                            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                              {(youtubeAnalytics.columnHeaders ?? []).map((header, index) => (
+                                <div key={header.name ?? index} className="rounded-lg border border-white/10 bg-black/20 p-2">
+                                  <p className="text-[10px] text-[#a1a1aa]">{header.name ?? 'Metric'}</p>
+                                  <p className="mt-1 text-sm font-semibold text-[#f5d77a]">{youtubeAnalytics.rows?.[0]?.[index] ?? '—'}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                         {youtubeLoaded && (
                           <div className="mt-3 space-y-3">
