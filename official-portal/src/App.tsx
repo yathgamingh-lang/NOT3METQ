@@ -18,6 +18,7 @@ import { PairDevice } from './components/PairDevice.tsx';
 import { DeveloperApiSection } from './components/DeveloperApiSection.tsx';
 import { SecuritySetup } from './components/SecuritySetup.tsx';
 import { SecurityLoginChallenge } from './components/SecurityLoginChallenge.tsx';
+import { clearMfaSessionApi } from './lib/api.ts';
 import type {
   GitHubReleaseInfo,
   MePayload,
@@ -149,6 +150,7 @@ export default function App() {
   }, [firebaseUser, loadMe, loadRelease]);
 
   const handleSignOut = async () => {
+    try { await clearMfaSessionApi(); } catch { /* local sign-out must still proceed */ }
     await logOut();
     setMeData(null);
     navigate('overview');
