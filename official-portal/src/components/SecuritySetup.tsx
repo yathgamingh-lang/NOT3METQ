@@ -65,12 +65,12 @@ export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
         <header className="mb-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] shadow-[0_0_35px_rgba(255,255,255,0.08)]"><ShieldCheck className="h-6 w-6 text-white" /></div>
           <h1 className="font-display text-3xl font-bold tracking-[0.16em] text-white">NOT3METQ</h1>
-          <p className="mt-2 text-sm text-zinc-400">Mandatory account protection · Two-step verification</p>
+          <p className="mt-2 text-sm text-zinc-400">Optional account protection · Two-step verification</p>
         </header>
         <section className="rounded-3xl border border-white/10 bg-[#0b0b0f]/90 p-5 shadow-[0_30px_100px_rgba(0,0,0,0.65)] backdrop-blur-2xl sm:p-8">
           <div className="mb-7 flex items-center justify-between gap-3">
             <div><p className="text-xs uppercase tracking-[0.2em] text-zinc-500">Account security</p><h2 className="mt-1 text-xl font-semibold text-white">{step === 'email' || step === 'email-check' ? 'Verify your account email' : step === 'authenticator' ? 'Pair your authenticator' : step === 'recovery' || step === 'recovery-regenerate' ? 'Secure your recovery codes' : 'Protection enabled'}</h2></div>
-            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300">Required</span>
+            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300">Optional</span>
           </div>
           {step === 'email' && <div className="space-y-5">
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"><Mail className="mb-3 h-6 w-6 text-zinc-200" /><p className="text-sm text-zinc-300">Confirm that you control the email address linked to this signed-in account.</p><p className="mt-2 break-all font-medium text-white">{user.email}</p></div>
@@ -105,8 +105,8 @@ export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
           </div>}
           {error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-zinc-300">{notice}</p>}
-          <div className="mt-7 border-t border-white/[0.08] pt-5 text-xs leading-5 text-zinc-500"><p className="font-medium text-zinc-300">Setup guide</p><p>1. Verify your account email. 2. Scan the QR code or enter the manual key. 3. Enter a live code from the authenticator app. 4. Save your recovery codes and type OK.</p><p className="mt-3">Security deadline: 20 January 2027 · Account: {user.email}</p></div>
-          {!status.enforcementActive && onSkip && <button type="button" onClick={onSkip} className="mt-4 w-full text-xs text-zinc-500 underline underline-offset-4 hover:text-white">Continue to portal — finish setup before 20 January 2027</button>}
+          <div className="mt-7 border-t border-white/[0.08] pt-5 text-xs leading-5 text-zinc-500"><p className="font-medium text-zinc-300">Setup guide</p><p>1. Verify your account email. 2. Scan the QR code or enter the manual key. 3. Enter a live code from the authenticator app. 4. Save your recovery codes and type OK.</p><p className="mt-3">Account: {user.email}</p></div>
+          {!status.enforcementActive && onSkip && <button type="button" onClick={onSkip} className="mt-4 w-full text-xs text-zinc-500 underline underline-offset-4 hover:text-white">Skip for now — continue to portal</button>}
         </section>
         <p className="mt-5 text-center text-xs text-zinc-600">NOT3METQ · Secure access · NOTQSHO</p>
       </div>
