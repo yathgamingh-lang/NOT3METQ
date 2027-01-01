@@ -309,3 +309,38 @@ export async function uploadYouTubeVideoApi(file: File, metadata: {
   if (!uploadResponse.ok) throw new Error(data.error?.message || `YouTube video upload failed (${uploadResponse.status}).`);
   return data;
 }
+
+
+export interface YouTubePlaylistItem {
+  id?: string;
+  snippet?: { title?: string; position?: number; playlistId?: string; resourceId?: { videoId?: string } };
+}
+
+export async function fetchYouTubePlaylistItemsApi(playlistId: string): Promise<{ items?: YouTubePlaylistItem[] }> {
+  const res = await authFetch(`/api/youtube/playlists/${encodeURIComponent(playlistId)}/items`);
+  return parseJsonOrThrow(res);
+}
+
+export async function addYouTubeVideoToPlaylistApi(playlistId: string, videoId: string): Promise<void> {
+  const res = await authFetch(`/api/youtube/playlists/${encodeURIComponent(playlistId)}/items`, {
+    method: 'POST',
+    body: JSON.stringify({ videoId, confirmAdd: true }),
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function updateYouTubePlaylistItemPositionApi(playlistId: string, itemId: string, position: number): Promise<void> {
+  const res = await authFetch(`/api/youtube/playlists/${encodeURIComponent(playlistId)}/items/${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ position }),
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function deleteYouTubePlaylistItemApi(playlistId: string, itemId: string): Promise<void> {
+  const res = await authFetch(`/api/youtube/playlists/${encodeURIComponent(playlistId)}/items/${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm: true }),
+  });
+  await parseJsonOrThrow(res);
+}
