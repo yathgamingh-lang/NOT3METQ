@@ -120,12 +120,12 @@ export function SocialIntegrations() {
 
   async function uploadSelectedYouTubeVideo() {
     if (!youtubeUploadFile) { setError('Choose a video file first.'); return; }
-    const title = window.prompt('YouTube video title:', youtubeUploadFile.name.replace(/\\.[^.]+$/, ''));
+    const title = window.prompt('YouTube video title:', youtubeUploadFile.name.replace(/\.[^.]+$/, ''));
     if (title === null || !title.trim()) return;
     const description = window.prompt('YouTube video description:', '');
     if (description === null) return;
     const categoryId = window.prompt('YouTube category ID (22 is People & Blogs):', '22');
-    if (categoryId === null || !/^\\d{1,3}$/.test(categoryId.trim())) { setError('Enter a valid numeric YouTube category ID.'); return; }
+    if (categoryId === null || !/^\d{1,3}$/.test(categoryId.trim())) { setError('Enter a valid numeric YouTube category ID.'); return; }
     const privacyInput = window.prompt('Upload privacy: private, unlisted, or public', 'private');
     if (privacyInput === null) return;
     const privacyStatus = privacyInput.trim().toLowerCase();
