@@ -17,16 +17,6 @@ Generate independent values locally in PowerShell (copy each output directly int
 [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 ```
 
-Meta:
-- `META_CLIENT_ID`
-- `META_CLIENT_SECRET`
-- `META_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/meta/callback`
-
-X:
-- `X_CLIENT_ID`
-- `X_CLIENT_SECRET`
-- `X_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/x/callback`
-
 Google / YouTube:
 - `GOOGLE_OAUTH_CLIENT_ID`
 - `GOOGLE_OAUTH_CLIENT_SECRET`
