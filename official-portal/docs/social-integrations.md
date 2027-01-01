@@ -1,6 +1,6 @@
 # NOT3METQ Social Integrations
 
-This document defines the provider configuration contract. OAuth credentials must be stored only as server-side environment variables in Vercel or Render. Never put provider secrets in Vite-prefixed variables, browser code, Git, issue comments, or chat.
+This document defines the provider configuration contract. OAuth credentials must be stored only as server-side environment variables in Vercel. Never put provider secrets in Vite-prefixed variables, browser code, Git, issue comments, or chat.
 
 ## Providers and callback URLs
 
@@ -8,14 +8,14 @@ Primary production portal: https://not3metq-official-portal.vercel.app
 
 GitHub OAuth is configured only on Vercel for this rollout. Create a GitHub OAuth App and use the exact Homepage URL `https://not3metq-official-portal.vercel.app` and Authorization callback URL `https://not3metq-official-portal.vercel.app/api/integrations/github/callback`.
 
-| Provider | Vercel production callback | Render fallback callback | Required provider credentials |
+| Provider | Vercel production callback | Required provider credentials |
 | --- | --- | --- | --- |
-| Meta (Facebook + Instagram) | https://not3metq-official-portal.vercel.app/api/integrations/meta/callback | https://not3metq-official-portal.onrender.com/api/integrations/meta/callback | Meta App ID and App Secret |
-| X | https://not3metq-official-portal.vercel.app/api/integrations/x/callback | https://not3metq-official-portal.onrender.com/api/integrations/x/callback | X OAuth 2.0 Client ID and Client Secret (if confidential client) |
-| Google / YouTube | https://not3metq-official-portal.vercel.app/api/integrations/google/callback | https://not3metq-official-portal.onrender.com/api/integrations/google/callback | Google OAuth Client ID and Client Secret |
-| GitHub | https://not3metq-official-portal.vercel.app/api/integrations/github/callback | Not used (Vercel only) | GitHub OAuth App Client ID and Client Secret |
+| Meta (Facebook + Instagram) | https://not3metq-official-portal.vercel.app/api/integrations/meta/callback | Meta App ID and App Secret |
+| X | https://not3metq-official-portal.vercel.app/api/integrations/x/callback | X OAuth 2.0 Client ID and Client Secret (if confidential client) |
+| Google / YouTube | https://not3metq-official-portal.vercel.app/api/integrations/google/callback | Google OAuth Client ID and Client Secret |
+| GitHub | https://not3metq-official-portal.vercel.app/api/integrations/github/callback | GitHub OAuth App Client ID and Client Secret |
 
-Register the exact callback URL for the host you intend to use in each provider's app configuration. If both hosts should support OAuth, register both callback URLs. Local development callbacks should use a separate OAuth app or separately registered redirect URI.
+Register the exact callback URL for the host you intend to use in each provider's app configuration. Register the Vercel callback URL for production. Local development callbacks should use a separate OAuth app or separately registered redirect URI.
 
 ## Server environment variable names
 
@@ -40,7 +40,7 @@ Add provider credentials only in the hosting provider's server-side Environment 
     GITHUB_OAUTH_CLIENT_SECRET=
     GITHUB_OAUTH_REDIRECT_URI=https://not3metq-official-portal.vercel.app/api/integrations/github/callback
 
-For Render, set the same provider credential names but use the Render callback URI values from the table above. The Vercel and Render shared encryption/state secrets have been generated and stored independently in their respective hosting environments. Do not copy those secret values into Git, issue comments, or chat.
+Configure the variables in the Vercel project only. Keep Preview and Development targets limited to environments that are intentionally used. Do not copy those secret values into Git, issue comments, or chat.
 
 For a fresh environment, generate independent high-entropy values for state signing and token encryption. The token encryption key must be 32 bytes, base64 encoded. Do not reuse Firebase credentials or Gemini API keys.
 
@@ -53,9 +53,9 @@ Run it twice to generate independent values. Paste each value directly into the 
 ## Where to add provider credentials
 
 - Vercel: open the NOT3METQ Vercel project → Settings → Environment Variables. Add relevant provider keys to Production (and Preview/Development only if those environments will be used).
-- Render fallback: open the NOT3METQ Render service → Environment. Add the same provider keys, with the Render callback URI values.
 
-Only the provider-owned app ID/client ID and app secret/client secret are still missing. Do not send them in chat; enter them directly into the hosting dashboard.
+
+Provider credentials are configured by name in Vercel, but their secret values are intentionally not inspected here. Do not send them in chat; enter or rotate them directly in the hosting dashboard.
 
 ## Requested permissions
 
