@@ -183,10 +183,10 @@ export function createApp() {
   app.post('/api/youtube/uploads/session', requireAuth, async (req: AuthRequest, res) => {
     const body = req.body ?? {};
     const validSize = Number.isSafeInteger(body.fileSizeBytes) && body.fileSizeBytes > 0 && body.fileSizeBytes <= 256 * 1024 * 1024 * 1024;
-    const validMime = typeof body.mimeType === 'string' && /^video\\/[a-z0-9.+-]+$/i.test(body.mimeType);
+    const validMime = typeof body.mimeType === 'string' && /^video\/[a-z0-9.+-]+$/i.test(body.mimeType);
     if (body.confirmUpload !== true || typeof body.title !== 'string' || body.title.trim().length < 1 || body.title.length > 100 ||
       typeof body.description !== 'string' || body.description.length > 5000 ||
-      typeof body.categoryId !== 'string' || !/^\\d{1,3}$/.test(body.categoryId) ||
+      typeof body.categoryId !== 'string' || !/^\d{1,3}$/.test(body.categoryId) ||
       !['private', 'unlisted', 'public'].includes(body.privacyStatus) || !validMime || !validSize ||
       (body.privacyStatus !== 'private' && body.confirmPublish !== true)) {
       res.status(400).json({ error: 'Invalid upload metadata. Confirm the upload explicitly; public or unlisted uploads need a separate publish confirmation.' }); return;
@@ -233,7 +233,7 @@ export function createApp() {
   app.get('/api/youtube/analytics', requireAuth, async (req: AuthRequest, res) => {
     const startDate = typeof req.query['startDate'] === 'string' ? req.query['startDate'] : '';
     const endDate = typeof req.query['endDate'] === 'string' ? req.query['endDate'] : '';
-    const validDate = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+    const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
     if (!validDate(startDate) || !validDate(endDate) || startDate > endDate || endDate > new Date().toISOString().slice(0, 10)) {
       res.status(400).json({ error: 'Provide valid analytics startDate and endDate in YYYY-MM-DD format.' }); return;
     }
@@ -275,7 +275,7 @@ export function createApp() {
       (body.title !== undefined && (typeof body.title !== 'string' || body.title.length < 1 || body.title.length > 100)) ||
       (body.description !== undefined && (typeof body.description !== 'string' || body.description.length > 5000)) ||
       (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 500 || body.tags.some((tag: unknown) => typeof tag !== 'string' || tag.length > 100))) ||
-      (body.categoryId !== undefined && (typeof body.categoryId !== 'string' || !/^\\d{1,3}$/.test(body.categoryId))) ||
+      (body.categoryId !== undefined && (typeof body.categoryId !== 'string' || !/^\d{1,3}$/.test(body.categoryId))) ||
       (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus)) ||
       (body.privacyStatus !== undefined && body.privacyStatus !== 'private' && body.confirmPublish !== true)) {
       res.status(400).json({ error: 'Invalid YouTube video update.' }); return;
