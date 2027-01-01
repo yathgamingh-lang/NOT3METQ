@@ -88,6 +88,10 @@ export function SocialIntegrations() {
     if (description === null) return;
     const tagsInput = window.prompt('Video tags (comma separated; leave blank to keep current tags):', '');
     if (tagsInput === null) return;
+    const categoryInput = window.prompt('Category ID: keep or enter a numeric category ID', 'keep');
+    if (categoryInput === null) return;
+    const categoryId = categoryInput.trim().toLowerCase();
+    if (categoryId !== 'keep' && !/^\\d{1,3}$/.test(categoryId)) { setError('Category ID must be keep or a numeric ID.'); return; }
     const privacyInput = window.prompt('Privacy: keep, private, unlisted, or public', 'keep');
     if (privacyInput === null) return;
     const privacyStatus = privacyInput.trim().toLowerCase();
@@ -95,7 +99,7 @@ export function SocialIntegrations() {
     setYoutubeBusy(true);
     setError(null);
     try {
-      await updateYouTubeVideoApi(videoId, { title: title.trim(), description, ...(tagsInput.trim() ? { tags: tagsInput.split(',').map((tag) => tag.trim()).filter(Boolean) } : {}), ...(privacyStatus !== 'keep' ? { privacyStatus: privacyStatus as 'private' | 'unlisted' | 'public' } : {}) });
+      await updateYouTubeVideoApi(videoId, { title: title.trim(), description, ...(tagsInput.trim() ? { tags: tagsInput.split(',').map((tag) => tag.trim()).filter(Boolean) } : {}), ...(categoryId !== 'keep' ? { categoryId } : {}), ...(privacyStatus !== 'keep' ? { privacyStatus: privacyStatus as 'private' | 'unlisted' | 'public' } : {}) });
       await loadYouTubeContent();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update YouTube video.');
