@@ -414,3 +414,7 @@ export async function regenerateMfaRecoveryCodesApi(code: string): Promise<{ rec
 export async function verifyMfaLoginApi(code: string): Promise<void> {
   await parseJsonOrThrow(await authFetch('/api/security/mfa/login/verify', { method: 'POST', body: JSON.stringify({ code }) }));
 }
+
+export async function clearMfaSessionApi(): Promise<void> {
+  await authFetch('/api/security/mfa/logout', { method: 'POST' });
+}
