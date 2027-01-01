@@ -48,6 +48,17 @@ export async function listYouTubePlaylists(userUid: string) {
 }
 
 export async function listYouTubeComments(userUid: string, videoId: string, pageToken?: string) {
+  const channel = await getYouTubeChannel(userUid) as YouTubeRecord | null;
+  const ownerChannelId = typeof channel?.id === 'string' ? channel.id : '';
+  if (!ownerChannelId) throw new Error('Could not verify the connected YouTube channel owner.');
+
+  const videoData = await youtubeRequest(userUid, `videos?part=snippet&id=${encodeURIComponent(videoId)}`);
+  const video = Array.isArray(videoData.items) ? videoData.items[0] as YouTubeRecord | undefined : undefined;
+  const snippet = (video?.snippet ?? {}) as YouTubeRecord;
+  if (!video || snippet.channelId !== ownerChannelId) {
+    throw new Error('Comments can only be read for videos owned by your connected YouTube channel.');
+  }
+
   const params = new URLSearchParams({ part: 'snippet', videoId, maxResults: '50', textFormat: 'plainText' });
   if (pageToken) params.set('pageToken', pageToken);
   return youtubeRequest(userUid, `commentThreads?${params.toString()}`);
