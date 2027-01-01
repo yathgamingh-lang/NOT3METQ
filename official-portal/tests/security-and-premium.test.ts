@@ -122,6 +122,7 @@ describe('OAuth integration configuration validation', () => {
       'META_CLIENT_ID', 'META_CLIENT_SECRET', 'META_REDIRECT_URI',
       'X_CLIENT_ID', 'X_CLIENT_SECRET', 'X_REDIRECT_URI',
       'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI',
+      'GITHUB_OAUTH_CLIENT_ID', 'GITHUB_OAUTH_CLIENT_SECRET', 'GITHUB_OAUTH_REDIRECT_URI',
     ];
     const previous = new Map(names.map((name) => [name, process.env[name]]));
     try {
@@ -148,6 +149,7 @@ describe('OAuth integration configuration validation', () => {
       'META_CLIENT_ID', 'META_CLIENT_SECRET', 'META_REDIRECT_URI',
       'X_CLIENT_ID', 'X_CLIENT_SECRET', 'X_REDIRECT_URI',
       'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI',
+      'GITHUB_OAUTH_CLIENT_ID', 'GITHUB_OAUTH_CLIENT_SECRET', 'GITHUB_OAUTH_REDIRECT_URI',
     ];
     const previous = new Map(names.map((name) => [name, process.env[name]]));
     try {
