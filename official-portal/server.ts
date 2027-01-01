@@ -152,6 +152,72 @@ export function createApp() {
     }
   });
 
+
+  // Mandatory account two-step verification. Setup endpoints remain available until enrollment completes.
+  app.get('/api/security/mfa/status', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { getMfaStatus } = await import('./src/lib/account-mfa.ts');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(await getMfaStatus(req.dbUser!.uid));
+    } catch (error) {
+      console.error('MFA status failed:', error);
+      res.status(503).json({ error: 'Account security storage is not ready. Apply migration 0005.' });
+    }
+  });
+  app.post('/api/security/mfa/email-code', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { sendMfaEmailCode } = await import('./src/lib/account-mfa.ts');
+      await sendMfaEmailCode(req.dbUser!.uid, req.dbUser!.email);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ sent: true, message: 'Verification code sent to your account email.' });
+    } catch (error) {
+      res.status(503).json({ error: error instanceof Error ? error.message : 'Email verification could not be sent.' });
+    }
+  });
+  app.post('/api/security/mfa/verify-email', requireAuth, async (req: AuthRequest, res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    try {
+      const { verifyMfaEmailCode } = await import('./src/lib/account-mfa.ts');
+      const verified = await verifyMfaEmailCode(req.dbUser!.uid, code);
+      if (!verified) { res.status(400).json({ error: 'Incorrect or expired email code. Check your inbox and try again.' }); return; }
+      res.json({ verified: true });
+    } catch (error) {
+      res.status(503).json({ error: error instanceof Error ? error.message : 'Email code verification failed.' });
+    }
+  });
+  app.post('/api/security/mfa/authenticator/start', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { beginAuthenticatorSetup } = await import('./src/lib/account-mfa.ts');
+      const setup = await beginAuthenticatorSetup(req.dbUser!.uid, req.dbUser!.email);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(setup);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Authenticator setup could not start.' });
+    }
+  });
+  app.post('/api/security/mfa/authenticator/confirm', requireAuth, async (req: AuthRequest, res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    try {
+      const { confirmAuthenticatorSetup } = await import('./src/lib/account-mfa.ts');
+      const recoveryCodes = await confirmAuthenticatorSetup(req.dbUser!.uid, code);
+      if (!recoveryCodes) { res.status(400).json({ error: 'The authenticator code is invalid or expired. Enter the current six-digit code.' }); return; }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ enabled: true, recoveryCodes });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Authenticator verification failed.' });
+    }
+  });
+  app.post('/api/security/mfa/recovery/acknowledge', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { acknowledgeRecoveryCodes } = await import('./src/lib/account-mfa.ts');
+      const complete = await acknowledgeRecoveryCodes(req.dbUser!.uid);
+      if (!complete) { res.status(400).json({ error: 'Save your recovery codes before finishing setup.' }); return; }
+      res.json({ complete: true });
+    } catch (error) {
+      res.status(503).json({ error: 'Could not finalize two-step verification.' });
+    }
+  });
+
   // Developer API key management: keys are user-owned and never expose provider tokens.
   app.get('/api/developer/keys', requireAuth, async (req: AuthRequest, res) => {
     try {
@@ -828,7 +894,9 @@ export function createApp() {
   app.get('/api/me', requireAuth, async (req: AuthRequest, res) => {
     try {
       const dbUser = req.dbUser!;
-      const [premium, notifications, announcements, settings, adminCount] = await Promise.all([
+      const { getMfaStatus } = await import('./src/lib/account-mfa.ts');
+      const [mfa, premium, notifications, announcements, settings, adminCount] = await Promise.all([
+        getMfaStatus(dbUser.uid),
         getUserPremiumState(dbUser.id),
         getNotificationsForUser(dbUser.id),
         getActiveAnnouncements(),
@@ -839,6 +907,7 @@ export function createApp() {
       const canClaimInitialAdmin = !hasEnvAdminAllowlist() && adminCount === 0;
 
       res.json({
+        mfa,
         user: {
           id: dbUser.id,
           uid: dbUser.uid,
