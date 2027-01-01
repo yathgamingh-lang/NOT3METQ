@@ -164,6 +164,22 @@ export function createApp() {
       res.status(503).json({ error: 'Account security storage is not ready. Apply migration 0005.' });
     }
   });
+
+  app.post('/api/security/mfa/login/verify', requireAuth, async (req: AuthRequest, res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    try {
+      const { verifyMfaLoginCode, verifyMfaRecoveryCode, createMfaSession } = await import('./src/lib/account-mfa.ts');
+      const verified = await verifyMfaLoginCode(req.dbUser!.uid, code) || await verifyMfaRecoveryCode(req.dbUser!.uid, code);
+      if (!verified) { res.status(400).json({ error: 'Authenticator or recovery code is invalid.' }); return; }
+      const token = createMfaSession(req.dbUser!.uid);
+      res.setHeader('Set-Cookie', 'not3metq_mfa=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ verified: true });
+    } catch (error) {
+      res.status(503).json({ error: 'Could not verify the authenticator challenge.' });
+    }
+  });
+
   app.post('/api/security/mfa/email-code', requireAuth, async (req: AuthRequest, res) => {
     try {
       const { sendMfaEmailCode } = await import('./src/lib/account-mfa.ts');
@@ -223,9 +239,11 @@ export function createApp() {
 
   app.post('/api/security/mfa/recovery/acknowledge', requireAuth, async (req: AuthRequest, res) => {
     try {
-      const { acknowledgeRecoveryCodes } = await import('./src/lib/account-mfa.ts');
+      const { acknowledgeRecoveryCodes, createMfaSession } = await import('./src/lib/account-mfa.ts');
       const complete = await acknowledgeRecoveryCodes(req.dbUser!.uid);
       if (!complete) { res.status(400).json({ error: 'Save your recovery codes before finishing setup.' }); return; }
+      const token = createMfaSession(req.dbUser!.uid);
+      res.setHeader('Set-Cookie', 'not3metq_mfa=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200');
       res.json({ complete: true });
     } catch (error) {
       res.status(503).json({ error: 'Could not finalize two-step verification.' });
@@ -910,7 +928,7 @@ export function createApp() {
   app.get('/api/me', requireAuth, async (req: AuthRequest, res) => {
     try {
       const dbUser = req.dbUser!;
-      const { getMfaStatus } = await import('./src/lib/account-mfa.ts');
+      const { getMfaStatus, verifyMfaSession } = await import('./src/lib/account-mfa.ts');
       const [mfa, premium, notifications, announcements, settings, adminCount] = await Promise.all([
         getMfaStatus(dbUser.uid),
         getUserPremiumState(dbUser.id),
@@ -921,6 +939,8 @@ export function createApp() {
       ]);
 
       const canClaimInitialAdmin = !hasEnvAdminAllowlist() && adminCount === 0;
+      const mfaCookie = (req.headers.cookie ?? '').split(';').map((part) => part.trim()).find((part) => part.startsWith('not3metq_mfa='))?.slice('not3metq_mfa='.length);
+      mfa.sessionVerified = verifyMfaSession(dbUser.uid, mfaCookie);
 
       res.json({
         mfa,
