@@ -344,3 +344,25 @@ export async function deleteYouTubePlaylistItemApi(playlistId: string, itemId: s
   });
   await parseJsonOrThrow(res);
 }
+
+
+export async function createYouTubePlaylistApi(payload: { title: string; description: string; privacyStatus: 'private' | 'unlisted' | 'public' }): Promise<void> {
+  const confirmPublish = payload.privacyStatus !== 'private'
+    ? window.confirm(`Confirm creating this playlist as ${payload.privacyStatus}. It may be visible to others.`)
+    : false;
+  if (payload.privacyStatus !== 'private' && !confirmPublish) throw new Error('Playlist creation cancelled.');
+  const res = await authFetch('/api/youtube/playlists', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, confirmCreate: true, confirmPublish }),
+  });
+  await parseJsonOrThrow(res);
+}
+
+export async function replyYouTubeCommentApi(parentId: string, textOriginal: string): Promise<void> {
+  if (!window.confirm('Post this reply to the YouTube comment?')) throw new Error('Reply cancelled.');
+  const res = await authFetch(`/api/youtube/comments/${encodeURIComponent(parentId)}/replies`, {
+    method: 'POST',
+    body: JSON.stringify({ textOriginal, confirmReply: true }),
+  });
+  await parseJsonOrThrow(res);
+}
