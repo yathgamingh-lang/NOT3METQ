@@ -213,6 +213,13 @@ export async function refreshOAuthConnection(userUid: string, provider: OAuthPro
   return true;
 }
 
+/** Returns the current user's GitHub access token only to trusted server modules. */
+export async function getGitHubAccessToken(userUid: string): Promise<string> {
+  const { getIntegrationConnectionTokens } = await import('../db/queries.ts');
+  const saved = await getIntegrationConnectionTokens(userUid, 'github');
+  if (!saved) throw new Error('Connect your GitHub account first.');
+  return decryptIntegrationToken(saved.accessTokenCiphertext);
+}
 /** Returns the current user's Google access token only to trusted server modules. */
 export async function getGoogleAccessToken(userUid: string): Promise<string> {
   const { getIntegrationConnectionTokens } = await import('../db/queries.ts');

@@ -234,6 +234,55 @@ export function createApp() {
     } catch { res.status(500).json({ error: 'Unable to load connected account information.' }); }
   });
 
+  app.get('/v1/github/profile', async (req, res) => {
+    const key = await authenticateGateway(req, res); if (!key) return;
+    if (!requireGatewayScope(res, key.scopes, 'github.profile.read')) return;
+    try {
+      const { getGitHubAccessToken } = await import('./src/lib/integration-oauth.ts');
+      const accessToken = await getGitHubAccessToken(key.userUid);
+      const response = await fetch('https://api.github.com/user', {
+        headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      });
+      if (!response.ok) { res.status(502).json({ error: 'GitHub profile provider request failed.' }); return; }
+      const profile = await response.json();
+      res.setHeader('Cache-Control', 'no-store'); res.json({ profile });
+    } catch (error) { res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load GitHub profile.' }); }
+  });
+
+  app.get('/v1/youtube/analytics', async (req, res) => {
+    const key = await authenticateGateway(req, res); if (!key) return;
+    if (!requireGatewayScope(res, key.scopes, 'youtube.analytics.read')) return;
+    const startDate = typeof req.query['startDate'] === 'string' ? req.query['startDate'] : '';
+    const endDate = typeof req.query['endDate'] === 'string' ? req.query['endDate'] : '';
+    const validDate = (value: string) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const parsed = new Date(value + 'T00:00:00.000Z'); return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value; };
+    if (!validDate(startDate) || !validDate(endDate) || startDate > endDate) { res.status(400).json({ error: 'Provide valid startDate and endDate in YYYY-MM-DD format.' }); return; }
+    try {
+      const { getYouTubeAnalytics } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'no-store'); res.json(await getYouTubeAnalytics(key.userUid, startDate, endDate));
+    } catch (error) { res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube analytics.' }); }
+  });
+
+  app.get('/v1/youtube/playlists', async (req, res) => {
+    const key = await authenticateGateway(req, res); if (!key) return;
+    if (!requireGatewayScope(res, key.scopes, 'youtube.playlists.read')) return;
+    try {
+      const { listYouTubePlaylists } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'no-store'); res.json(await listYouTubePlaylists(key.userUid));
+    } catch (error) { res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube playlists.' }); }
+  });
+
+  app.get('/v1/youtube/videos/:id/comments', async (req, res) => {
+    const key = await authenticateGateway(req, res); if (!key) return;
+    if (!requireGatewayScope(res, key.scopes, 'youtube.comments.read')) return;
+    const videoId = String(req.params['id'] ?? '');
+    const pageToken = typeof req.query['pageToken'] === 'string' ? req.query['pageToken'] : undefined;
+    if (!/^[A-Za-z0-9_-]{6,32}$/.test(videoId) || (pageToken && pageToken.length > 2048)) { res.status(400).json({ error: 'Invalid video ID or page token.' }); return; }
+    try {
+      const { listYouTubeComments } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'no-store'); res.json(await listYouTubeComments(key.userUid, videoId, pageToken));
+    } catch (error) { res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube comments.' }); }
+  });
+
   app.get('/v1/youtube/channel', async (req, res) => {
     const key = await authenticateGateway(req, res); if (!key) return;
     if (!requireGatewayScope(res, key.scopes, 'youtube.channel.read')) return;

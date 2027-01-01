@@ -92,7 +92,7 @@ Only integrations explicitly configured and authorized by the user are usable. S
 | Service | Implemented scope | Important limits |
 | --- | --- | --- |
 | Google / YouTube | Google OAuth identity; YouTube channel and video reads; supported video metadata and thumbnail updates; supported comment moderation with explicit confirmation | Google/YouTube scopes, API quotas, channel eligibility, and YouTube API restrictions apply. This is not full YouTube Studio control. |
-| GitHub | GitHub account identity OAuth in the portal; public repository search in the terminal | Portal OAuth does not grant repository write access or private-repository access. |
+| GitHub | GitHub account identity OAuth; scoped Developer API read of the connected user's GitHub profile; public repository search in the terminal | No repository contents, private-repository, or write access is exposed by the Developer API. |
 | Chrome | Companion extension can summarize the active page using a locally configured Gemini key | Not a Chrome account integration or unrestricted browser automation. |
 | Vercel | Hosting/deployment platform for the portal | No claim of full Vercel account control from the portal. |
 | ChatGPT / OpenAI | Existing ChatGPT integration is intentionally left untouched | No consumer ChatGPT account session access is provided by this project. |

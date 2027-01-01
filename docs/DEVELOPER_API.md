@@ -22,11 +22,22 @@ Send the key in the HTTP Authorization header: `Authorization: Bearer ntq_live_y
 | Method | Endpoint | Required scope |
 |---|---|---|
 | GET | /v1/me | google.profile.read |
+| GET | /v1/github/profile | github.profile.read |
 | GET | /v1/youtube/channel | youtube.channel.read |
 | GET | /v1/youtube/videos | youtube.videos.read |
+| GET | /v1/youtube/analytics?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD | youtube.analytics.read |
+| GET | /v1/youtube/playlists | youtube.playlists.read |
+| GET | /v1/youtube/videos/:id/comments | youtube.comments.read |
 | PATCH | /v1/youtube/videos/:id | youtube.videos.write |
 
 Video metadata PATCH requires `confirm: true`. Changing visibility to public or unlisted also requires `confirmPublish: true`. The gateway enforces 60 requests per rolling minute per key. A 429 response includes `Retry-After`.
+
+## Example: read your GitHub profile
+
+```bash
+curl 'https://not3metq-official-portal.vercel.app/v1/github/profile' \
+  -H "Authorization: Bearer $NOT3METQ_API_KEY"
+```
 
 ## Example: list videos
 
@@ -41,4 +52,4 @@ Use the Build app's server-side secret setting for NOT3METQ_API_KEY. Call the ga
 
 ## Current limitations
 
-This is a scoped gateway, not a universal proxy for every Google, YouTube, GitHub, Cloudflare, or Gemini feature. The initial release exposes the endpoints listed above. GitHub write scopes and broader provider endpoints are not exposed by this version. Provider API availability, OAuth scopes, quotas, and platform restrictions still apply. No automatic publishing is performed by this gateway.
+This is a scoped gateway, not a universal proxy for every Google, YouTube, GitHub, Cloudflare, or Gemini feature. The gateway exposes the endpoints listed above. GitHub access is read-only profile access; repository contents, issues, and write operations are not exposed. Broader Google APIs and Gemini generation proxying are not exposed by this version. Provider API availability, OAuth scopes, quotas, and platform restrictions still apply. No automatic publishing is performed by this gateway.
