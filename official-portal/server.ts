@@ -311,6 +311,65 @@ export function createApp() {
     }
   });
 
+  app.get('/api/youtube/playlists/:id/items', requireAuth, async (req: AuthRequest, res) => {
+    const playlistId = String(req.params['id'] ?? '');
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(playlistId)) { res.status(400).json({ error: 'Invalid playlist ID.' }); return; }
+    try {
+      const { listYouTubePlaylistItems } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json(await listYouTubePlaylistItems(req.dbUser!.uid, playlistId));
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load playlist items.' });
+    }
+  });
+
+  app.post('/api/youtube/playlists/:id/items', requireAuth, async (req: AuthRequest, res) => {
+    const playlistId = String(req.params['id'] ?? '');
+    const videoId = typeof req.body?.videoId === 'string' ? req.body.videoId : '';
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(playlistId) || !/^[A-Za-z0-9_-]{6,32}$/.test(videoId) || req.body?.confirmAdd !== true) {
+      res.status(400).json({ error: 'A valid playlist ID, video ID and explicit add confirmation are required.' }); return;
+    }
+    try {
+      const { addYouTubeVideoToPlaylist } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.status(201).json({ item: await addYouTubeVideoToPlaylist(req.dbUser!.uid, playlistId, videoId) });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to add video to playlist.' });
+    }
+  });
+
+  app.patch('/api/youtube/playlists/:id/items/:itemId', requireAuth, async (req: AuthRequest, res) => {
+    const playlistId = String(req.params['id'] ?? '');
+    const itemId = String(req.params['itemId'] ?? '');
+    const position = req.body?.position;
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(playlistId) || !/^[A-Za-z0-9_-]{6,128}$/.test(itemId) || !Number.isSafeInteger(position) || position < 0 || position > 500) {
+      res.status(400).json({ error: 'Invalid playlist item position update.' }); return;
+    }
+    try {
+      const { updateYouTubePlaylistItemPosition } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ item: await updateYouTubePlaylistItemPosition(req.dbUser!.uid, playlistId, itemId, position) });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to reorder playlist item.' });
+    }
+  });
+
+  app.delete('/api/youtube/playlists/:id/items/:itemId', requireAuth, async (req: AuthRequest, res) => {
+    const playlistId = String(req.params['id'] ?? '');
+    const itemId = String(req.params['itemId'] ?? '');
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(playlistId) || !/^[A-Za-z0-9_-]{6,128}$/.test(itemId) || req.body?.confirm !== true) {
+      res.status(400).json({ error: 'A valid playlist and item ID with explicit confirmation are required.' }); return;
+    }
+    try {
+      const { deleteYouTubePlaylistItem } = await import('./src/lib/youtube-api.ts');
+      await deleteYouTubePlaylistItem(req.dbUser!.uid, playlistId, itemId);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ deleted: true });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to remove playlist item.' });
+    }
+  });
+
   app.patch('/api/youtube/playlists/:id', requireAuth, async (req: AuthRequest, res) => {
     const playlistId = String(req.params['id'] ?? '');
     const body = req.body ?? {};
