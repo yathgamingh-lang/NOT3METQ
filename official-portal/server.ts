@@ -152,6 +152,116 @@ export function createApp() {
     }
   });
 
+  // Developer API key management: keys are user-owned and never expose provider tokens.
+  app.get('/api/developer/keys', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { listDeveloperApiKeys } = await import('./src/lib/developer-api-keys.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ keys: await listDeveloperApiKeys(req.dbUser!.uid) });
+    } catch (error) {
+      console.error('Developer API key listing failed:', error);
+      res.status(500).json({ error: 'Unable to load developer API keys.' });
+    }
+  });
+
+  app.post('/api/developer/keys', requireAuth, async (req: AuthRequest, res) => {
+    const name = typeof req.body?.name === 'string' ? req.body.name : '';
+    const scopes = req.body?.scopes;
+    if (!Array.isArray(scopes) || scopes.length > 10 || scopes.some((scope: unknown) => typeof scope !== 'string')) {
+      res.status(400).json({ error: 'Choose valid API permissions.' }); return;
+    }
+    try {
+      const { createDeveloperApiKey } = await import('./src/lib/developer-api-keys.ts');
+      const created = await createDeveloperApiKey(req.dbUser!.uid, name, scopes);
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(201).json({ key: created });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Unable to create API key.' });
+    }
+  });
+
+  app.delete('/api/developer/keys/:id', requireAuth, async (req: AuthRequest, res) => {
+    const id = Number(req.params['id']);
+    if (!Number.isSafeInteger(id) || id < 1) { res.status(400).json({ error: 'Invalid API key ID.' }); return; }
+    try {
+      const { revokeDeveloperApiKey } = await import('./src/lib/developer-api-keys.ts');
+      const revoked = await revokeDeveloperApiKey(req.dbUser!.uid, id);
+      res.json({ revoked });
+    } catch (error) {
+      console.error('Developer API key revocation failed:', error);
+      res.status(500).json({ error: 'Unable to revoke API key.' });
+    }
+  });
+
+  // Public developer gateway. Every request is bound to the key owner's OAuth connections.
+  async function authenticateGateway(req: Request, res: Response): Promise<{ userUid: string; scopes: string[] } | null> {
+    const header = req.headers.authorization ?? '';
+    if (!header.startsWith('Bearer ')) { res.status(401).json({ error: 'Provide Authorization: Bearer ntq_live_…' }); return null; }
+    try {
+      const { authenticateDeveloperApiKey } = await import('./src/lib/developer-api-keys.ts');
+      const key = await authenticateDeveloperApiKey(header.slice(7).trim());
+      if (!key) { res.status(401).json({ error: 'Invalid or revoked NOT3METQ API key.' }); return null; }
+      return key;
+    } catch (error) {
+      console.error('Developer API key authentication failed:', error);
+      res.status(503).json({ error: 'Developer API authentication is temporarily unavailable.' }); return null;
+    }
+  }
+
+  function requireGatewayScope(res: Response, scopes: string[], required: string): boolean {
+    if (!scopes.includes(required)) { res.status(403).json({ error: 'API key is missing required scope.', requiredScope: required }); return false; }
+    return true;
+  }
+
+  app.get('/v1/me', async (req, res) => {
+    const key = await authenticateGateway(req, res); if (!key) return;
+    if (!requireGatewayScope(res, key.scopes, 'google.profile.read')) return;
+    try {
+      const { getIntegrationConnections } = await import('./src/db/queries.ts');
+      const connections = await getIntegrationConnections(key.userUid);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ user: { uid: key.userUid }, connectedProviders: connections.map((item) => ({ provider: item.provider, accountLabel: item.accountLabel, scopes: item.scopes })) });
+    } catch { res.status(500).json({ error: 'Unable to load connected account information.' }); }
+  });
+
+  app.get('/v1/youtube/channel', async (req, res) => {
+    const key = await authenticateGateway(req, res); if (!key) return;
+    if (!requireGatewayScope(res, key.scopes, 'youtube.channel.read')) return;
+    try {
+      const { getYouTubeChannel } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'no-store'); res.json({ channel: await getYouTubeChannel(key.userUid) });
+    } catch (error) { res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube channel.' }); }
+  });
+
+  app.get('/v1/youtube/videos', async (req, res) => {
+    const key = await authenticateGateway(req, res); if (!key) return;
+    if (!requireGatewayScope(res, key.scopes, 'youtube.videos.read')) return;
+    const pageToken = typeof req.query['pageToken'] === 'string' ? req.query['pageToken'] : undefined;
+    if (pageToken && pageToken.length > 2048) { res.status(400).json({ error: 'Invalid page token.' }); return; }
+    try {
+      const { listYouTubeVideos } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'no-store'); res.json(await listYouTubeVideos(key.userUid, pageToken));
+    } catch (error) { res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube videos.' }); }
+  });
+
+  app.patch('/v1/youtube/videos/:id', async (req, res) => {
+    const key = await authenticateGateway(req, res); if (!key) return;
+    if (!requireGatewayScope(res, key.scopes, 'youtube.videos.write')) return;
+    const videoId = String(req.params['id'] ?? ''); const body = req.body ?? {};
+    if (!/^[A-Za-z0-9_-]{6,32}$/.test(videoId) || body.confirm !== true ||
+      (body.title !== undefined && (typeof body.title !== 'string' || body.title.length < 1 || body.title.length > 100)) ||
+      (body.description !== undefined && (typeof body.description !== 'string' || body.description.length > 5000)) ||
+      (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus)) ||
+      (body.privacyStatus !== undefined && body.privacyStatus !== 'private' && body.confirmPublish !== true) ||
+      !['title', 'description', 'tags', 'categoryId', 'privacyStatus'].some((field) => body[field] !== undefined)) {
+      res.status(400).json({ error: 'Valid video metadata and confirm=true are required. Visibility changes to public/unlisted also need confirmPublish=true.' }); return;
+    }
+    try {
+      const { updateYouTubeVideo } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'no-store'); res.json({ video: await updateYouTubeVideo(key.userUid, videoId, body) });
+    } catch (error) { res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to update YouTube video.' }); }
+  });
+
   // OAuth connect and callback endpoints. Provider credentials and tokens remain server-side.
   const oauthProviders = ['google', 'github'] as const;
   type OAuthProvider = typeof oauthProviders[number];
