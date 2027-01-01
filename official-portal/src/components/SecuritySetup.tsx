@@ -4,10 +4,10 @@ import { Check, Copy, Download, Loader2, Mail, ShieldCheck, Smartphone } from 'l
 import { acknowledgeMfaRecoveryCodesApi, confirmMfaAuthenticatorApi, regenerateMfaRecoveryCodesApi, sendMfaEmailCodeApi, startMfaAuthenticatorApi, verifyMfaEmailCodeApi } from '../lib/api.ts';
 import type { MfaStatus, PortalUser } from '../types/portal.ts';
 
-interface Props { user: PortalUser; status: MfaStatus; onComplete: () => Promise<void>; }
+interface Props { user: PortalUser; status: MfaStatus; onComplete: () => Promise<void>; onSkip?: () => void; }
 type Step = 'email' | 'email-check' | 'authenticator' | 'recovery' | 'recovery-regenerate' | 'finish';
 
-export function SecuritySetup({ user, status, onComplete }: Props) {
+export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
   const [step, setStep] = useState<Step>(status.authenticatorEnabled ? 'recovery-regenerate' : status.emailVerified ? 'authenticator' : 'email');
   const [emailCode, setEmailCode] = useState('');
   const [totpCode, setTotpCode] = useState('');
@@ -106,6 +106,7 @@ export function SecuritySetup({ user, status, onComplete }: Props) {
           {error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-zinc-300">{notice}</p>}
           <div className="mt-7 border-t border-white/[0.08] pt-5 text-xs leading-5 text-zinc-500"><p className="font-medium text-zinc-300">Setup guide</p><p>1. Verify your account email. 2. Scan the QR code or enter the manual key. 3. Enter a live code from the authenticator app. 4. Save your recovery codes and type OK.</p><p className="mt-3">Security deadline: 20 January 2027 · Account: {user.email}</p></div>
+          {!status.enforcementActive && onSkip && <button type="button" onClick={onSkip} className="mt-4 w-full text-xs text-zinc-500 underline underline-offset-4 hover:text-white">Continue to portal — finish setup before 20 January 2027</button>}
         </section>
         <p className="mt-5 text-center text-xs text-zinc-600">NOT3METQ · Secure access · NOTQSHO</p>
       </div>
