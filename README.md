@@ -56,7 +56,7 @@ not3 status
 not3
 ```
 
-To explore the portal, open the [official portal](https://not3metq-official-portal.vercel.app). To contribute code, follow [CONTRIBUTING.md](CONTRIBUTING.md).
+To explore the portal, open the [official portal](https://not3metq-official-portal.vercel.app). To contribute code, follow [CONTRIBUTING.md](CONTRIBUTING.md). For common setup and pairing problems, see the [Terminal troubleshooting guide](docs/TROUBLESHOOTING.md).
 
 ## Developer API
 
