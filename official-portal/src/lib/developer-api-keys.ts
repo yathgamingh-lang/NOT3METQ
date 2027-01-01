@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { developerApiKeys } from '../db/schema.ts';
 
@@ -40,8 +40,15 @@ export async function authenticateDeveloperApiKey(raw: string) {
   const [row] = await db.select({ id: developerApiKeys.id, userUid: developerApiKeys.userUid, scopes: developerApiKeys.scopes })
     .from(developerApiKeys).where(and(eq(developerApiKeys.keyHash, hashDeveloperKey(raw)), eq(developerApiKeys.status, 'active'), isNull(developerApiKeys.revokedAt))).limit(1);
   if (!row) return null;
-  await db.update(developerApiKeys).set({ lastUsedAt: new Date() }).where(eq(developerApiKeys.id, row.id));
+  const now = new Date();
+  const minuteAgo = new Date(now.getTime() - 60_000);
+  const [usage] = await db.update(developerApiKeys).set({
+    lastUsedAt: now,
+    windowStartedAt: sql`CASE WHEN ${developerApiKeys.windowStartedAt} IS NULL OR ${developerApiKeys.windowStartedAt} < ${minuteAgo} THEN ${now} ELSE ${developerApiKeys.windowStartedAt} END`,
+    requestCount: sql`CASE WHEN ${developerApiKeys.windowStartedAt} IS NULL OR ${developerApiKeys.windowStartedAt} < ${minuteAgo} THEN 1 ELSE ${developerApiKeys.requestCount} + 1 END`,
+  }).where(eq(developerApiKeys.id, row.id)).returning({ requestCount: developerApiKeys.requestCount });
+  if (!usage || usage.requestCount > 60) return { id: row.id, userUid: row.userUid, scopes: [], rateLimited: true };
   let scopes: ApiScope[] = [];
   try { scopes = JSON.parse(row.scopes) as ApiScope[]; } catch { return null; }
-  return { id: row.id, userUid: row.userUid, scopes };
+  return { id: row.id, userUid: row.userUid, scopes, rateLimited: false };
 }
