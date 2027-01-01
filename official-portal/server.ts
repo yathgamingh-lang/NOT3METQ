@@ -179,6 +179,125 @@ export function createApp() {
     });
   }
 
+  // YouTube Data API actions are scoped to the authenticated user's encrypted Google OAuth connection.
+  app.get('/api/youtube/channel', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { getYouTubeChannel } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ channel: await getYouTubeChannel(req.dbUser!.uid) });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube channel.' });
+    }
+  });
+
+  app.get('/api/youtube/videos', requireAuth, async (req: AuthRequest, res) => {
+    const pageToken = typeof req.query['pageToken'] === 'string' ? req.query['pageToken'] : undefined;
+    if (pageToken && pageToken.length > 2048) { res.status(400).json({ error: 'Invalid page token.' }); return; }
+    try {
+      const { listYouTubeVideos } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json(await listYouTubeVideos(req.dbUser!.uid, pageToken));
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube videos.' });
+    }
+  });
+
+  app.get('/api/youtube/playlists', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { listYouTubePlaylists } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json(await listYouTubePlaylists(req.dbUser!.uid));
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube playlists.' });
+    }
+  });
+
+  app.get('/api/youtube/videos/:id/comments', requireAuth, async (req: AuthRequest, res) => {
+    const videoId = String(req.params['id'] ?? '');
+    if (!/^[A-Za-z0-9_-]{6,32}$/.test(videoId)) { res.status(400).json({ error: 'Invalid video ID.' }); return; }
+    try {
+      const { listYouTubeComments } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json(await listYouTubeComments(req.dbUser!.uid, videoId));
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load comments.' });
+    }
+  });
+
+  app.patch('/api/youtube/videos/:id', requireAuth, async (req: AuthRequest, res) => {
+    const videoId = String(req.params['id'] ?? '');
+    const body = req.body ?? {};
+    if (!/^[A-Za-z0-9_-]{6,32}$/.test(videoId) ||
+      (body.title !== undefined && (typeof body.title !== 'string' || body.title.length < 1 || body.title.length > 100)) ||
+      (body.description !== undefined && (typeof body.description !== 'string' || body.description.length > 5000)) ||
+      (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 500 || body.tags.some((tag: unknown) => typeof tag !== 'string' || tag.length > 100))) ||
+      (body.categoryId !== undefined && (typeof body.categoryId !== 'string' || !/^\\d{1,3}$/.test(body.categoryId))) ||
+      (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus))) {
+      res.status(400).json({ error: 'Invalid YouTube video update.' }); return;
+    }
+    if (!['title', 'description', 'tags', 'categoryId', 'privacyStatus'].some((key) => body[key] !== undefined)) {
+      res.status(400).json({ error: 'Provide at least one field to update.' }); return;
+    }
+    try {
+      const { updateYouTubeVideo } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ video: await updateYouTubeVideo(req.dbUser!.uid, videoId, body) });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to update YouTube video.' });
+    }
+  });
+
+  app.delete('/api/youtube/videos/:id', requireAuth, async (req: AuthRequest, res) => {
+    const videoId = String(req.params['id'] ?? '');
+    if (!/^[A-Za-z0-9_-]{6,32}$/.test(videoId) || req.body?.confirm !== true) {
+      res.status(400).json({ error: 'A valid video ID and explicit confirm=true are required.' }); return;
+    }
+    try {
+      const { deleteYouTubeVideo } = await import('./src/lib/youtube-api.ts');
+      await deleteYouTubeVideo(req.dbUser!.uid, videoId);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ deleted: true });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to delete YouTube video.' });
+    }
+  });
+
+  app.patch('/api/youtube/playlists/:id', requireAuth, async (req: AuthRequest, res) => {
+    const playlistId = String(req.params['id'] ?? '');
+    const body = req.body ?? {};
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(playlistId) ||
+      (body.title !== undefined && (typeof body.title !== 'string' || body.title.length < 1 || body.title.length > 150)) ||
+      (body.description !== undefined && (typeof body.description !== 'string' || body.description.length > 5000)) ||
+      (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus))) {
+      res.status(400).json({ error: 'Invalid YouTube playlist update.' }); return;
+    }
+    if (!['title', 'description', 'privacyStatus'].some((key) => body[key] !== undefined)) {
+      res.status(400).json({ error: 'Provide at least one playlist field to update.' }); return;
+    }
+    try {
+      const { updateYouTubePlaylist } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ playlist: await updateYouTubePlaylist(req.dbUser!.uid, playlistId, body) });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to update YouTube playlist.' });
+    }
+  });
+
+  app.delete('/api/youtube/comments/:id', requireAuth, async (req: AuthRequest, res) => {
+    const commentId = String(req.params['id'] ?? '');
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(commentId) || req.body?.confirm !== true) {
+      res.status(400).json({ error: 'A valid comment ID and explicit confirm=true are required.' }); return;
+    }
+    try {
+      const { deleteYouTubeComment } = await import('./src/lib/youtube-api.ts');
+      await deleteYouTubeComment(req.dbUser!.uid, commentId);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ deleted: true });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to delete YouTube comment.' });
+    }
+  });
+
   app.delete('/api/integrations/:provider', requireAuth, async (req: AuthRequest, res) => {
     const provider = req.params['provider'];
     if (!['meta', 'x', 'google', 'github'].includes(provider ?? '') || !req.dbUser) {
