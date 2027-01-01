@@ -47,10 +47,11 @@ export async function requireAuth(
     req.isAdmin = allowlisted || dbUser.role === 'admin';
     const setupAllowed = req.path === '/api/me' || req.path.startsWith('/api/security/');
     if (!setupAllowed) {
-      const { isMfaComplete, verifyMfaSession } = await import('../lib/account-mfa.ts');
+      const { isMfaComplete, isMfaEnforcementActive, verifyMfaSession } = await import('../lib/account-mfa.ts');
       const cookie = req.headers.cookie ?? '';
       const sessionToken = cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith('not3metq_mfa='))?.slice('not3metq_mfa='.length);
-      if (!(await isMfaComplete(dbUser.uid)) || !verifyMfaSession(dbUser.uid, sessionToken)) {
+      const mfaComplete = await isMfaComplete(dbUser.uid);
+      if ((!mfaComplete && isMfaEnforcementActive()) || (mfaComplete && !verifyMfaSession(dbUser.uid, sessionToken))) {
         res.status(403).json({ error: 'Complete mandatory NOT3METQ two-step verification to continue.', code: 'MFA_REQUIRED' });
         return;
       }
