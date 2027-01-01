@@ -2,6 +2,10 @@
 
 A Manifest V3 Chrome extension that summarizes the active webpage using the Google Gemini API.
 
+## Package ZIP
+
+The repository's **Package NOT3METQ Chrome Companion** GitHub Actions workflow can be run manually. Download its `NOT3METQ-Chrome-Companion` artifact and extract it before loading the folder unpacked in Chrome.
+
 ## Install locally
 
 1. Open Chrome's Extensions page.
