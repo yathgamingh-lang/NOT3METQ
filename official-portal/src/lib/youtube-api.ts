@@ -132,3 +132,44 @@ export async function getYouTubeAnalytics(userUid: string, startDate: string, en
   if (!response.ok) throw new Error(data.error?.message ? `YouTube Analytics: ${data.error.message}` : `YouTube Analytics request failed (${response.status}).`);
   return data;
 }
+
+
+export async function createYouTubeUploadSession(userUid: string, input: {
+  title: string;
+  description: string;
+  categoryId: string;
+  privacyStatus: 'private' | 'unlisted' | 'public';
+  mimeType: string;
+  fileSizeBytes: number;
+}) {
+  const accessToken = await getGoogleAccessToken(userUid);
+  const endpoint = new URL('https://www.googleapis.com/upload/youtube/v3/videos');
+  endpoint.searchParams.set('uploadType', 'resumable');
+  endpoint.searchParams.set('part', 'snippet,status');
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': input.mimeType,
+      'X-Upload-Content-Length': String(input.fileSizeBytes),
+    },
+    body: JSON.stringify({
+      snippet: {
+        title: input.title,
+        description: input.description,
+        categoryId: input.categoryId,
+      },
+      status: { privacyStatus: input.privacyStatus },
+    }),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({})) as { error?: { message?: string } };
+    throw new Error(data.error?.message ? `YouTube upload: ${data.error.message}` : `Could not create YouTube upload session (${response.status}).`);
+  }
+  const uploadUrl = response.headers.get('location');
+  if (!uploadUrl || !uploadUrl.startsWith('https://www.googleapis.com/upload/youtube/')) {
+    throw new Error('YouTube did not return a valid resumable upload URL.');
+  }
+  return { uploadUrl };
+}
