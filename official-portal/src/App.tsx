@@ -16,6 +16,7 @@ import { LegalPages } from './components/LegalPages.tsx';
 import { NotFoundView } from './components/NotFoundView.tsx';
 import { PairDevice } from './components/PairDevice.tsx';
 import { DeveloperApiSection } from './components/DeveloperApiSection.tsx';
+import { SecuritySetup } from './components/SecuritySetup.tsx';
 import type {
   GitHubReleaseInfo,
   MePayload,
@@ -228,6 +229,7 @@ export default function App() {
   }
 
   if (!meData) return null;
+  if (!meData.mfa?.complete) return <SecuritySetup user={meData.user} status={meData.mfa} onComplete={loadMe} />;
 
   const unreadCount = meData.notifications.filter((n) => !n.isRead).length;
   const activeSettings = meData.portalSettings ?? releaseSettings;
