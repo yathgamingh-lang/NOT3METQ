@@ -165,6 +165,12 @@ export function createApp() {
     }
   });
 
+
+  app.post('/api/security/mfa/logout', requireAuth, (_req, res) => {
+    res.setHeader('Set-Cookie', 'not3metq_mfa=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+    res.json({ cleared: true });
+  });
+
   app.post('/api/security/mfa/login/verify', requireAuth, async (req: AuthRequest, res) => {
     const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
     try {
