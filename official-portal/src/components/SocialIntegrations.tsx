@@ -195,10 +195,14 @@ export function SocialIntegrations() {
     if (title === null) return;
     const description = window.prompt('Update playlist description:', playlist.snippet?.description ?? '');
     if (description === null) return;
+    const privacyInput = window.prompt('Playlist privacy: keep, private, unlisted, or public', 'keep');
+    if (privacyInput === null) return;
+    const privacyStatus = privacyInput.trim().toLowerCase();
+    if (!['keep', 'private', 'unlisted', 'public'].includes(privacyStatus)) { setError('Privacy must be keep, private, unlisted, or public.'); return; }
     setYoutubeBusy(true);
     setError(null);
     try {
-      await updateYouTubePlaylistApi(playlist.id, { title: title.trim(), description });
+      await updateYouTubePlaylistApi(playlist.id, { title: title.trim(), description, ...(privacyStatus !== 'keep' ? { privacyStatus: privacyStatus as 'private' | 'unlisted' | 'public' } : {}) });
       await loadYouTubeContent();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update playlist.');
