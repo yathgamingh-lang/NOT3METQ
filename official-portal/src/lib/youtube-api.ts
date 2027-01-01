@@ -88,7 +88,7 @@ export async function setYouTubeThumbnail(userUid: string, videoId: string, imag
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': mimeType },
-    body: image,
+    body: new Uint8Array(image),
   });
   const data = await response.json().catch(() => ({})) as YouTubeRecord & { error?: { message?: string } };
   if (!response.ok) throw new Error(data.error?.message ? `YouTube thumbnail: ${data.error.message}` : `YouTube thumbnail upload failed (${response.status}).`);
