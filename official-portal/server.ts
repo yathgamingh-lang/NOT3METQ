@@ -202,6 +202,22 @@ export function createApp() {
     }
   });
 
+  app.get('/api/youtube/analytics', requireAuth, async (req: AuthRequest, res) => {
+    const startDate = typeof req.query['startDate'] === 'string' ? req.query['startDate'] : '';
+    const endDate = typeof req.query['endDate'] === 'string' ? req.query['endDate'] : '';
+    const validDate = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+    if (!validDate(startDate) || !validDate(endDate) || startDate > endDate || endDate > new Date().toISOString().slice(0, 10)) {
+      res.status(400).json({ error: 'Provide valid analytics startDate and endDate in YYYY-MM-DD format.' }); return;
+    }
+    try {
+      const { getYouTubeAnalytics } = await import('./src/lib/youtube-api.ts');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json(await getYouTubeAnalytics(req.dbUser!.uid, startDate, endDate));
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to load YouTube analytics.' });
+    }
+  });
+
   app.get('/api/youtube/playlists', requireAuth, async (req: AuthRequest, res) => {
     try {
       const { listYouTubePlaylists } = await import('./src/lib/youtube-api.ts');
