@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react';
+import { Copy, KeyRound, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { authFetch } from '../lib/firebase.ts';
+
+type Scope = 'google.profile.read' | 'youtube.channel.read' | 'youtube.videos.read' | 'youtube.videos.write';
+type KeyRow = { id: number; name: string; keyPrefix: string; scopes: Scope[]; status: string; lastUsedAt: string | null; createdAt: string; revokedAt: string | null };
+const ALL_SCOPES: Array<{ id: Scope; label: string; detail: string }> = [
+  { id: 'google.profile.read', label: 'Google profile read', detail: 'Read your connected identity and provider labels.' },
+  { id: 'youtube.channel.read', label: 'YouTube channel read', detail: 'Read your connected YouTube channel.' },
+  { id: 'youtube.videos.read', label: 'YouTube videos read', detail: 'List your channel uploads and metadata.' },
+  { id: 'youtube.videos.write', label: 'YouTube video write', detail: 'Edit video metadata; visibility changes require a second confirmation.' },
+];
+async function json<T>(res: Response): Promise<T> {
+  const data = await res.json().catch(() => ({})) as T & { error?: string };
+  if (!res.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+export function DeveloperApiSection() {
+  const [keys, setKeys] = useState<KeyRow[]>([]);
+  const [name, setName] = useState('My AI Studio project');
+  const [scopes, setScopes] = useState<Scope[]>(['google.profile.read', 'youtube.channel.read', 'youtube.videos.read']);
+  const [newSecret, setNewSecret] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const load = async () => { try { const data = await json<{ keys: KeyRow[] }>(await authFetch('/api/developer/keys')); setKeys(data.keys); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to load keys.'); } };
+  useEffect(() => { void load(); }, []);
+  const create = async () => {
+    setBusy(true); setError(''); setNewSecret('');
+    try { const data = await json<{ key: { secret: string } }>(await authFetch('/api/developer/keys', { method: 'POST', body: JSON.stringify({ name, scopes }) })); setNewSecret(data.key.secret); await load(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Unable to create key.'); }
+    finally { setBusy(false); }
+  };
+  const revoke = async (id: number) => {
+    if (!window.confirm('Revoke this API key? Any project using it will stop working.')) return;
+    setBusy(true); setError('');
+    try { await json(await authFetch('/api/developer/keys/' + id, { method: 'DELETE' })); await load(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Unable to revoke key.'); }
+    finally { setBusy(false); }
+  };
+  const copy = async () => { await navigator.clipboard.writeText(newSecret); setCopied(true); };
+  return <div className="space-y-6">
+    <div><p className="text-xs font-medium tracking-[0.14em] text-[#d4af37]">DEVELOPER PLATFORM</p><h2 className="mt-1 font-display text-2xl font-semibold text-[#f5f5f7]">NOT3METQ API Keys</h2><p className="mt-2 max-w-3xl text-sm text-[#a1a1aa]">Create a scoped key for your own connected accounts. Provider access remains tied to your Google/YouTube OAuth connection; keys never grant access to the NOTQSHO owner account.</p></div>
+    <div className="glass-surface rounded-2xl border border-[#d4af37]/20 p-5 sm:p-6">
+      <div className="flex items-center gap-2 text-[#f5c542]"><KeyRound className="h-5 w-5"/><h3 className="font-semibold text-[#f5f5f7]">Create API key</h3></div>
+      <label className="mt-5 block text-xs text-[#a1a1aa]">Key name</label><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-sm text-white outline-none focus:border-[#d4af37]/60"/>
+      <p className="mt-5 text-xs font-medium text-[#a1a1aa]">Permissions</p><div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {ALL_SCOPES.map((scope) => <label key={scope.id} className="flex cursor-pointer gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3"><input type="checkbox" checked={scopes.includes(scope.id)} onChange={(e) => setScopes((old) => e.target.checked ? [...old, scope.id] : old.filter((v) => v !== scope.id))} className="mt-1 accent-[#d4af37]"/><span><span className="block text-sm text-[#f5f5f7]">{scope.label}</span><span className="mt-1 block text-xs text-[#a1a1aa]">{scope.detail}</span></span></label>)}
+      </div>
+      <button disabled={busy || !name.trim() || scopes.length === 0} onClick={() => void create()} className="btn-gold-glow mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-50"><Plus className="h-4 w-4"/>Generate key</button>
+      {newSecret && <div className="mt-5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4"><p className="flex items-center gap-2 text-sm font-semibold text-emerald-300"><ShieldCheck className="h-4 w-4"/>Your new key — shown once</p><code className="mt-3 block break-all rounded-lg bg-black/40 p-3 text-xs text-[#f5f5f7]">{newSecret}</code><button onClick={() => void copy()} className="mt-3 inline-flex items-center gap-2 text-xs text-[#f5c542] hover:underline"><Copy className="h-3.5 w-3.5"/>{copied ? 'Copied' : 'Copy key'}</button><p className="mt-2 text-xs text-[#a1a1aa]">Store it in your AI Studio project’s server-side Secrets. It cannot be viewed again here.</p></div>}
+      {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
+    </div>
+    <div className="glass-surface rounded-2xl p-5 sm:p-6"><h3 className="font-semibold text-[#f5f5f7]">Your keys</h3>
+      {keys.length === 0 ? <p className="mt-3 text-sm text-[#a1a1aa]">No API keys created yet.</p> : <div className="mt-4 space-y-3">{keys.map((key) => <div key={key.id} className="rounded-xl border border-white/10 bg-white/[0.025] p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm font-medium text-[#f5f5f7]">{key.name}</p><code className="mt-1 block text-xs text-[#a1a1aa]">{key.keyPrefix}••••••••</code><p className="mt-2 text-xs text-[#a1a1aa]">{key.scopes.join(' · ')}</p><p className="mt-1 text-[11px] text-[#71717a]">Created {new Date(key.createdAt).toLocaleString()} · Last used {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString() : 'Never'}</p></div><div className="flex items-center gap-2"><span className={key.status === 'active' ? 'text-xs text-emerald-300' : 'text-xs text-rose-300'}>{key.status}</span>{key.status === 'active' && <button disabled={busy} onClick={() => void revoke(key.id)} aria-label={'Revoke ' + key.name} className="rounded-lg border border-rose-500/20 p-2 text-rose-300 hover:bg-rose-500/10"><Trash2 className="h-4 w-4"/></button>}</div></div></div>)}</div>}
+    </div>
+    <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5"><h3 className="text-sm font-semibold text-[#f5f5f7]">Gateway quick start</h3><p className="mt-2 text-xs text-[#a1a1aa]">Base URL: https://not3metq-official-portal.vercel.app/v1</p><pre className="mt-3 overflow-x-auto rounded-xl bg-black/40 p-4 text-xs leading-6 text-[#d4d4d8]">{'curl https://not3metq-official-portal.vercel.app/v1/youtube/videos \\\n  -H "Authorization: Bearer $NOT3METQ_API_KEY"'}</pre><p className="mt-3 text-xs text-[#a1a1aa]">Available now: GET /me, GET /youtube/channel, GET /youtube/videos, PATCH /youtube/videos/:id. Never put the key in browser code or a public repository.</p></div>
+  </div>;
+}
