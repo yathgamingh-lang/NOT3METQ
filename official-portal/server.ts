@@ -252,6 +252,8 @@ export function createApp() {
     if (!/^[A-Za-z0-9_-]{6,32}$/.test(videoId) || body.confirm !== true ||
       (body.title !== undefined && (typeof body.title !== 'string' || body.title.length < 1 || body.title.length > 100)) ||
       (body.description !== undefined && (typeof body.description !== 'string' || body.description.length > 5000)) ||
+      (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 500 || body.tags.some((tag: unknown) => typeof tag !== 'string' || tag.length > 100))) ||
+      (body.categoryId !== undefined && (typeof body.categoryId !== 'string' || !/^\\d{1,3}$/.test(body.categoryId))) ||
       (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus)) ||
       (body.privacyStatus !== undefined && body.privacyStatus !== 'private' && body.confirmPublish !== true) ||
       !['title', 'description', 'tags', 'categoryId', 'privacyStatus'].some((field) => body[field] !== undefined)) {
