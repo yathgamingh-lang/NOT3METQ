@@ -141,3 +141,23 @@ export async function regenerateRecoveryCodes(uid: string, code: string) {
   await db.execute(sql`UPDATE account_mfa SET recovery_hashes = ${JSON.stringify(hashes)}, recovery_acknowledged_at = NULL, updated_at = NOW() WHERE user_uid = ${uid}`);
   return recoveryCodes;
 }
+
+export function createMfaSession(uid: string): string {
+  const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+  const payload = Buffer.from(uid + ':' + expiresAt).toString('base64url');
+  return payload + '.' + createHmac('sha256', SECRET()).update(payload).digest('base64url');
+}
+export function verifyMfaSession(uid: string, token: string | undefined): boolean {
+  if (!token || token.length > 512) return false;
+  const [payload, signature] = token.split('.');
+  if (!payload || !signature) return false;
+  const expected = createHmac('sha256', SECRET()).update(payload).digest();
+  let actual: Buffer;
+  try { actual = Buffer.from(signature, 'base64url'); } catch { return false; }
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return false;
+  try {
+    const decoded = Buffer.from(payload, 'base64url').toString('utf8');
+    const split = decoded.lastIndexOf(':');
+    return decoded.slice(0, split) === uid && Number(decoded.slice(split + 1)) > Date.now();
+  } catch { return false; }
+}
