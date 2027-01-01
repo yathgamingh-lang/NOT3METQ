@@ -32,7 +32,8 @@ export function SocialIntegrations() {
   const [youtubeVideos, setYoutubeVideos] = useState<YouTubeVideoItem[]>([]);
   const [youtubePlaylists, setYoutubePlaylists] = useState<Array<{ id?: string; snippet?: { title?: string; description?: string } }>>([]);
   const [youtubeLoaded, setYoutubeLoaded] = useState(false);
-  const [youtubeComments, setYoutubeComments] = useState<YouTubeCommentThread[]>([]);\n  const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
+  const [youtubeComments, setYoutubeComments] = useState<YouTubeCommentThread[]>([]);
+  const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
   const [youtubeAnalytics, setYoutubeAnalytics] = useState<{ columnHeaders?: Array<{ name?: string }>; rows?: Array<Array<string | number>> } | null>(null);
   const [youtubeUploadFile, setYoutubeUploadFile] = useState<File | null>(null);
 
