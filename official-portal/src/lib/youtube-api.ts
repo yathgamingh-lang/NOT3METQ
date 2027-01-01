@@ -115,3 +115,20 @@ export async function moderateYouTubeComment(userUid: string, commentId: string,
 export async function deleteYouTubePlaylist(userUid: string, playlistId: string) {
   return youtubeRequest(userUid, `playlists?id=${encodeURIComponent(playlistId)}`, { method: 'DELETE' });
 }
+
+
+export async function getYouTubeAnalytics(userUid: string, startDate: string, endDate: string) {
+  const accessToken = await getGoogleAccessToken(userUid);
+  const params = new URLSearchParams({
+    ids: 'channel==MINE',
+    startDate,
+    endDate,
+    metrics: 'views,estimatedMinutesWatched,averageViewDuration,subscribersGained,subscribersLost',
+  });
+  const response = await fetch(`https://youtubeanalytics.googleapis.com/v2/reports?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+  });
+  const data = await response.json().catch(() => ({})) as YouTubeRecord & { error?: { message?: string } };
+  if (!response.ok) throw new Error(data.error?.message ? `YouTube Analytics: ${data.error.message}` : `YouTube Analytics request failed (${response.status}).`);
+  return data;
+}
