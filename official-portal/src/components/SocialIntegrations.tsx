@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link2, Loader2, ShieldCheck } from 'lucide-react';
-import { disconnectIntegrationApi, fetchIntegrationStatusApi, refreshIntegrationApi } from '../lib/api.ts';
+import { connectIntegrationApi, disconnectIntegrationApi, fetchIntegrationStatusApi, refreshIntegrationApi } from '../lib/api.ts';
 
 interface ProviderStatus {
   provider: string;
@@ -38,6 +38,23 @@ export function SocialIntegrations() {
       });
     return () => { active = false; };
   }, []);
+
+  async function connect(provider: string) {
+    setBusyProvider(provider);
+    setError(null);
+    try {
+      const result = await connectIntegrationApi(provider);
+      const destination = new URL(result.authorizationUrl);
+      const allowedHosts = provider === 'google' ? ['accounts.google.com'] : provider === 'github' ? ['github.com'] : [];
+      if (destination.protocol !== 'https:' || !allowedHosts.includes(destination.hostname)) {
+        throw new Error('Provider returned an unexpected authorization destination.');
+      }
+      window.location.assign(destination.toString());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to start provider authorization.');
+      setBusyProvider(null);
+    }
+  }
 
   async function refresh(provider: string) {
     setBusyProvider(provider);
@@ -145,12 +162,14 @@ export function SocialIntegrations() {
                   </div>
                 )}
                 {provider.configured && (!connection || provider.provider === 'google') && (
-                  <a
-                    href={`/api/integrations/${provider.provider}/connect`}
-                    className="mt-3 inline-flex items-center rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-2 text-xs font-medium text-[#f5d77a] transition hover:bg-[#d4af37]/20 focus:outline-none focus:ring-2 focus:ring-[#d4af37]"
+                  <button
+                    type="button"
+                    onClick={() => void connect(provider.provider)}
+                    disabled={busyProvider === provider.provider}
+                    className="mt-3 inline-flex items-center rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-2 text-xs font-medium text-[#f5d77a] transition hover:bg-[#d4af37]/20 focus:outline-none focus:ring-2 focus:ring-[#d4af37] disabled:opacity-50"
                   >
-                    {connection && provider.provider === 'google' ? 'Reconnect · update YouTube permissions' : 'Connect account'}
-                  </a>
+                    {busyProvider === provider.provider ? 'Starting…' : connection && provider.provider === 'google' ? 'Reconnect · update YouTube permissions' : 'Connect account'}
+                  </button>
                 )}
               </div>
             );
