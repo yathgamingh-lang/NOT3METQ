@@ -80,6 +80,21 @@ export async function updateYouTubeVideo(userUid: string, videoId: string, input
   });
 }
 
+export async function setYouTubeThumbnail(userUid: string, videoId: string, image: Buffer, mimeType: 'image/jpeg' | 'image/png') {
+  const accessToken = await getGoogleAccessToken(userUid);
+  const endpoint = new URL('https://www.googleapis.com/upload/youtube/v3/thumbnails/set');
+  endpoint.searchParams.set('videoId', videoId);
+  endpoint.searchParams.set('uploadType', 'media');
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': mimeType },
+    body: image,
+  });
+  const data = await response.json().catch(() => ({})) as YouTubeRecord & { error?: { message?: string } };
+  if (!response.ok) throw new Error(data.error?.message ? `YouTube thumbnail: ${data.error.message}` : `YouTube thumbnail upload failed (${response.status}).`);
+  return data;
+}
+
 export async function deleteYouTubeVideo(userUid: string, videoId: string) {
   return youtubeRequest(userUid, `videos?id=${encodeURIComponent(videoId)}`, { method: 'DELETE' });
 }
