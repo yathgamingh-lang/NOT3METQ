@@ -173,3 +173,49 @@ export async function createYouTubeUploadSession(userUid: string, input: {
   }
   return { uploadUrl };
 }
+
+
+export async function listYouTubePlaylistItems(userUid: string, playlistId: string) {
+  return youtubeRequest(userUid, `playlistItems?part=snippet,contentDetails,status&playlistId=${encodeURIComponent(playlistId)}&maxResults=50`);
+}
+
+export async function addYouTubeVideoToPlaylist(userUid: string, playlistId: string, videoId: string) {
+  return youtubeRequest(userUid, 'playlistItems?part=snippet', {
+    method: 'POST',
+    body: JSON.stringify({
+      snippet: {
+        playlistId,
+        resourceId: { kind: 'youtube#video', videoId },
+      },
+    }),
+  });
+}
+
+export async function updateYouTubePlaylistItemPosition(userUid: string, playlistId: string, itemId: string, position: number) {
+  const current = await youtubeRequest(userUid, `playlistItems?part=id,snippet&id=${encodeURIComponent(itemId)}`);
+  const item = Array.isArray(current.items) ? current.items[0] as YouTubeRecord | undefined : undefined;
+  if (!item) throw new Error('Playlist item not found.');
+  const snippet = (item.snippet ?? {}) as YouTubeRecord;
+  const resourceId = (snippet.resourceId ?? {}) as YouTubeRecord;
+  const videoId = typeof resourceId.videoId === 'string' ? resourceId.videoId : '';
+  if (snippet.playlistId !== playlistId || !videoId) throw new Error('Playlist item does not belong to this playlist.');
+  return youtubeRequest(userUid, 'playlistItems?part=snippet', {
+    method: 'PUT',
+    body: JSON.stringify({
+      id: itemId,
+      snippet: {
+        playlistId,
+        resourceId: { kind: 'youtube#video', videoId },
+        position,
+      },
+    }),
+  });
+}
+
+export async function deleteYouTubePlaylistItem(userUid: string, playlistId: string, itemId: string) {
+  const current = await youtubeRequest(userUid, `playlistItems?part=id,snippet&id=${encodeURIComponent(itemId)}`);
+  const item = Array.isArray(current.items) ? current.items[0] as YouTubeRecord | undefined : undefined;
+  const snippet = (item?.snippet ?? {}) as YouTubeRecord;
+  if (!item || snippet.playlistId !== playlistId) throw new Error('Playlist item not found in this playlist.');
+  return youtubeRequest(userUid, `playlistItems?id=${encodeURIComponent(itemId)}`, { method: 'DELETE' });
+}
