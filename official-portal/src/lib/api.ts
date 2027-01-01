@@ -9,10 +9,15 @@ import type {
 } from '../types/portal.ts';
 
 async function parseJsonOrThrow<T>(response: Response): Promise<T> {
-  const data = (await response.json().catch(() => ({}))) as { error?: string } & T;
+  const raw = await response.text();
+  let data: ({ error?: string } & T) | null = null;
+  try { data = raw ? JSON.parse(raw) as { error?: string } & T : null; } catch { /* handled with status below */ }
   if (!response.ok) {
-    throw new Error(data.error || `Request failed (${response.status}).`);
+    const detail = data?.error || (raw && raw.length < 240 ? raw.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim() : '');
+    const endpoint = new URL(response.url).pathname;
+    throw new Error(detail ? `Request failed (${response.status}) at ${endpoint}: ${detail}` : `Request failed (${response.status}) at ${endpoint}.`);
   }
+  if (!data) throw new Error(`Invalid server response (${response.status}) at ${new URL(response.url).pathname}.`);
   return data;
 }
 
