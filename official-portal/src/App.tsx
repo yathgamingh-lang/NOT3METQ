@@ -15,6 +15,7 @@ import { AdminDashboard } from './components/AdminDashboard.tsx';
 import { LegalPages } from './components/LegalPages.tsx';
 import { NotFoundView } from './components/NotFoundView.tsx';
 import { PairDevice } from './components/PairDevice.tsx';
+import { DeveloperApiSection } from './components/DeveloperApiSection.tsx';
 import type {
   GitHubReleaseInfo,
   MePayload,
@@ -39,6 +40,7 @@ const PATH_TO_ROUTE: Record<string, PortalRoute> = {
   '/premium': 'premium',
   '/ecosystem': 'ecosystem',
   '/developer': 'developer',
+  '/api-keys': 'api',
   '/profile': 'profile',
   '/admin': 'admin',
   '/pair': 'pair',
@@ -52,6 +54,7 @@ const ROUTE_TO_PATH: Record<PortalRoute, string> = {
   premium: '/premium',
   ecosystem: '/ecosystem',
   developer: '/developer',
+  api: '/api-keys',
   profile: '/profile',
   admin: '/admin',
   pair: '/pair',
@@ -354,6 +357,9 @@ export default function App() {
 
       case 'developer':
         return <OwnerProfileSection settings={activeSettings} />;
+
+      case 'api':
+        return <DeveloperApiSection />;
 
       case 'profile':
         return (
