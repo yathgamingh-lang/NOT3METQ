@@ -2,6 +2,16 @@
 
 # NOT3METQ
 
+<p align="center">
+  <img src="docs/assets/not3metq-overview.svg" alt="NOT3METQ ecosystem overview: portal, Windows terminal, and scoped developer API" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://not3metq-official-portal.vercel.app"><strong>Open live portal →</strong></a>
+  · <a href="https://github.com/yathgamingh-lang/NOT3METQ/blob/main/CONTRIBUTING.md">Contribute</a>
+  · <a href="https://github.com/yathgamingh-lang/NOT3METQ/issues">Report an issue</a>
+</p>
+
 ### Official portal, NOT3METQ Terminal, and Windows assistant ecosystem.
 
 **Organization: NOTQSHO · Developer: Yatharth Shrivastava**
@@ -25,6 +35,7 @@ NOT3METQ is the NOTQSHO software ecosystem maintained by **Yatharth Shrivastava*
 | Official portal | Account profile, membership information, announcements, developer information, release links, and terminal pairing |
 | NOT3METQ Terminal v0.4.5 | Gemini-backed AI prompts, account pairing, connected-device management, and curated Windows diagnostics |
 | Connected Devices | View linked terminals in the signed-in profile and revoke device credentials |
+| Developer API | Create scoped per-user API keys for the currently exposed Google/YouTube gateway endpoints |
 | Windows desktop assistant | Separate desktop source and build workflows under `desktop-app/` |
 
 ## Official portal
@@ -32,6 +43,34 @@ NOT3METQ is the NOTQSHO software ecosystem maintained by **Yatharth Shrivastava*
 Open: https://not3metq-official-portal.vercel.app
 
 The portal uses Firebase authentication and the configured server database for account-backed features. The signed-in Profile page includes a Connected Devices section for reviewing and revoking paired terminal credentials.
+
+
+## Try it online
+
+- **Live portal:** https://not3metq-official-portal.vercel.app
+- **Source repository:** https://github.com/yathgamingh-lang/NOT3METQ
+- **Terminal package:** https://www.npmjs.com/package/not3metq-terminal
+
+The portal is the hosted entry point. Features that require a signed-in account, provider OAuth consent, or configured server credentials will ask for those prerequisites; the demo does not bypass authentication or grant access to another user's accounts.
+
+## Quick start
+
+To try the Windows terminal, install Node.js 20+, open CMD, and run:
+
+```cmd
+npm install -g not3metq-terminal@0.4.5
+not3 setup
+not3 status
+not3
+```
+
+To explore the portal without installing anything, open the [live portal](https://not3metq-official-portal.vercel.app). To contribute code, follow [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Developer API
+
+The portal includes a scoped NOT3METQ Developer API key dashboard. Keys are tied to the creating user's own connected provider accounts and do not grant access to the NOTQSHO owner account. The initial gateway exposes a limited set of Google/YouTube endpoints; it is not a universal API proxy.
+
+See the [Developer API guide](docs/DEVELOPER_API.md) for scopes, endpoints, security requirements, migration setup, and Google AI Studio server-side secret configuration.
 
 ## NOT3METQ Terminal
 
@@ -133,6 +172,10 @@ The GitHub Actions workflow runs Windows CLI checks, packaging/provenance attest
 - OAuth access and refresh tokens are encrypted server-side; disconnect attempts provider-side revocation before removing the local encrypted record.
 - Revoking a device invalidates its credential. This does not grant or provide remote shell access.
 - The Windows installer is currently unsigned. Verify the source and inspect the script before running it.
+
+## Contributing
+
+Contributions are welcome. Start with the [contributor guide](CONTRIBUTING.md), browse [open issues](https://github.com/yathgamingh-lang/NOT3METQ/issues), and look for the `good first issue` label.
 
 ## Ownership
 
