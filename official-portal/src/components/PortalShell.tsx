@@ -10,6 +10,7 @@ import {
   Shield,
   User,
   Users,
+  KeyRound,
   X,
 } from 'lucide-react';
 import type { PortalRoute, PortalUser } from '../types/portal.ts';
@@ -30,6 +31,7 @@ const ROUTE_TITLES: Record<PortalRoute, string> = {
   premium: 'AI Premium',
   ecosystem: 'Ecosystem',
   developer: 'Developer & Organization',
+  api: 'NOT3METQ Developer API',
   profile: 'Profile & Alerts',
   admin: 'Admin Console',
   pair: 'Pair Device',
@@ -60,6 +62,7 @@ export function PortalShell({
     { id: 'premium', label: 'AI Premium', icon: Crown },
     { id: 'ecosystem', label: 'Ecosystem', icon: Boxes },
     { id: 'developer', label: 'NOTQSHO Profile', icon: Users },
+    { id: 'api', label: 'Developer API', icon: KeyRound },
     { id: 'profile', label: 'Account', icon: User },
     ...(isAdmin
       ? [{ id: 'admin' as const, label: 'Admin Console', icon: Shield, adminOnly: true }]
