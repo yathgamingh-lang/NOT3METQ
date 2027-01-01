@@ -233,7 +233,11 @@ export function createApp() {
   app.get('/api/youtube/analytics', requireAuth, async (req: AuthRequest, res) => {
     const startDate = typeof req.query['startDate'] === 'string' ? req.query['startDate'] : '';
     const endDate = typeof req.query['endDate'] === 'string' ? req.query['endDate'] : '';
-    const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+    const validDate = (value: string) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const parsed = new Date(`${value}T00:00:00.000Z`);
+      return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+    };
     if (!validDate(startDate) || !validDate(endDate) || startDate > endDate || endDate > new Date().toISOString().slice(0, 10)) {
       res.status(400).json({ error: 'Provide valid analytics startDate and endDate in YYYY-MM-DD format.' }); return;
     }
