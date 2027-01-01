@@ -125,7 +125,7 @@ export async function verifyMfaRecoveryCode(uid: string, code: string) {
   const row = await rowFor(uid);
   if (!row || typeof row['recovery_hashes'] !== 'string') return false;
   const hash = digest(uid + ':recovery:' + code.trim().toUpperCase());
-  const consumed = await db.execute(sql`UPDATE account_mfa SET recovery_hashes = (SELECT COALESCE(json_agg(item)::text, '[]') FROM json_array_elements_text(recovery_hashes::jsonb) AS codes(code_hash) WHERE code_hash <> ${hash}), updated_at = NOW() WHERE user_uid = ${uid} AND recovery_hashes::jsonb @> ${JSON.stringify([hash])}::jsonb RETURNING user_uid`);
+  const consumed = await db.execute(sql`UPDATE account_mfa SET recovery_hashes = (SELECT COALESCE(json_agg(code_hash)::text, '[]') FROM json_array_elements_text(recovery_hashes::jsonb) AS codes(code_hash) WHERE code_hash <> ${hash}), updated_at = NOW() WHERE user_uid = ${uid} AND recovery_hashes::jsonb @> ${JSON.stringify([hash])}::jsonb RETURNING user_uid`);
   return consumed.rows.length > 0;
 }
 export async function isMfaComplete(uid: string) {
