@@ -84,8 +84,8 @@ All routes below require the signed-in Firebase user and use that user's encrypt
 - `POST /api/youtube/uploads/session` — creates a resumable upload session; the browser sends the selected file directly to Google's short-lived upload URL, so large video bytes do not pass through the Vercel function.
 - `DELETE /api/youtube/videos/:id` — requires explicit confirmation.
 - `GET /api/youtube/playlists/:id/items`, `POST /api/youtube/playlists/:id/items`, `PATCH /api/youtube/playlists/:id/items/:itemId`, and `DELETE /api/youtube/playlists/:id/items/:itemId` — list, add, reorder, and remove playlist videos.
-- `PATCH /api/youtube/playlists/:id` and `DELETE /api/youtube/playlists/:id` — playlist metadata/privacy and deletion.
-- `POST /api/youtube/comments/:id/moderation` and `DELETE /api/youtube/comments/:id` — moderation and deletion; deletion requires explicit confirmation.
+- `POST /api/youtube/playlists`, `PATCH /api/youtube/playlists/:id`, and `DELETE /api/youtube/playlists/:id` — create, edit privacy/metadata, and delete playlists.
+- `POST /api/youtube/comments/:id/replies`, `POST /api/youtube/comments/:id/moderation`, and `DELETE /api/youtube/comments/:id` — reply, moderate, and delete comments; reply/deletion require explicit confirmation.
 
 The short-lived resumable upload URL is a narrowly scoped upload capability. It is returned only to the authenticated browser request, is not persisted or logged by the portal, and is not the Google OAuth access token.
 
