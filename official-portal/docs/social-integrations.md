@@ -79,9 +79,9 @@ The portal includes a transactional migration runner. The maintainer reported th
 
 ## Current implementation and deployment status
 
-The server-side OAuth routes, state validation, encrypted token persistence, connection status UI, refresh/revoke controls, and route-level tests are implemented in source. Independent OAuth state-signing and token-encryption secrets are now stored in Vercel and Render. The production database migration was reported successful by the maintainer.
+The server-side OAuth routes, state validation, encrypted token persistence, connection status UI, refresh/revoke controls, and route-level tests are implemented in source. Independent OAuth state-signing and token-encryption secrets are intended to be configured in Vercel. Confirm the current Vercel environment before relying on production connectivity. The production database migration was reported successful by the maintainer.
 
-The integrations are not yet connected to real accounts: provider app IDs/client IDs and app secrets/client secrets have not been configured, provider approvals may be required, and no real account authorization has been completed. The UI marks an account connected only after the callback succeeds and an encrypted server-side connection record is stored.
+The source contains Google and GitHub OAuth configuration support. Environment-variable presence and successful authorization must be checked independently; no live account connection is assumed. Google OAuth now requests YouTube account-management, force-SSL management, and read-only analytics scopes. Existing Google connections must reconnect to grant the expanded permissions.
 
 ## Implemented OAuth flow and current limitations
 
@@ -98,7 +98,7 @@ Important limitations:
 
 - Meta app review and business/page eligibility may be required for Instagram-related scopes. The current flow obtains a Meta user authorization and attempts to find a linked Instagram business account; it does not publish to Instagram or Facebook Pages.
 - X and Google access tokens can be refreshed using the encrypted refresh grant; the account panel exposes a manual refresh action. Meta long-lived tokens require provider-specific reauthorization and are not automatically refreshed. The portal's Disconnect control asks the provider to revoke the stored grant before deleting its local encrypted record; if the provider does not confirm revocation, the local record is retained.
-- No posting, publishing, messaging, or account-management actions are enabled. OAuth authorization alone does not grant every provider permission.
+- YouTube OAuth permissions are requested, but this release does not yet expose YouTube Data API read/write actions (video listing/editing/upload/deletion, thumbnails, playlists, comments, or live controls). Do not treat the permission badge as proof those actions are implemented. Any future publishing or destructive action must require an explicit user confirmation.
 - GitHub OAuth uses the `read:user` and `user:email` scopes to identify the authorized GitHub account. It does not grant private repository access or repository write permissions.
 - ChatGPT consumer-account login is not part of this OAuth flow. An OpenAI API integration is separate and is not currently configured.
 - GitHub account OAuth is supported in the portal for account identity only; terminal repository search remains public-repository-only. Private repository access and repository write actions are not enabled. Chrome has no extension/account integration in this release. Google AI Studio is accessed through the Gemini API key in the terminal, not through control of the AI Studio website.
