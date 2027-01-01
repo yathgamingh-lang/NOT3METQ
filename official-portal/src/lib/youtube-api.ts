@@ -29,7 +29,7 @@ export async function listYouTubeVideos(userUid: string, pageToken?: string) {
   const relatedPlaylists = (contentDetails.relatedPlaylists ?? {}) as YouTubeRecord;
   const uploadsPlaylistId = typeof relatedPlaylists.uploads === 'string' ? relatedPlaylists.uploads : '';
   if (!uploadsPlaylistId) throw new Error('Could not find the channel uploads playlist.');
-  const params = new URLSearchParams({ part: 'snippet,contentDetails,status', playlistId: uploadsPlaylistId, maxResults: '25' });
+  const params = new URLSearchParams({ part: 'snippet,contentDetails', playlistId: uploadsPlaylistId, maxResults: '25' });
   if (pageToken) params.set('pageToken', pageToken);
   const data = await youtubeRequest(userUid, `playlistItems?${params.toString()}`);
   const items = Array.isArray(data.items) ? data.items as YouTubeRecord[] : [];
@@ -176,7 +176,7 @@ export async function createYouTubeUploadSession(userUid: string, input: {
 
 
 export async function listYouTubePlaylistItems(userUid: string, playlistId: string) {
-  return youtubeRequest(userUid, `playlistItems?part=snippet,contentDetails,status&playlistId=${encodeURIComponent(playlistId)}&maxResults=50`);
+  return youtubeRequest(userUid, `playlistItems?part=snippet,contentDetails&playlistId=${encodeURIComponent(playlistId)}&maxResults=50`);
 }
 
 export async function addYouTubeVideoToPlaylist(userUid: string, playlistId: string, videoId: string) {
