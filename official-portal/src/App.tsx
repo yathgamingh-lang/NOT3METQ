@@ -77,6 +77,7 @@ export default function App() {
   const [meData, setMeData] = useState<MePayload | null>(null);
   const [meLoading, setMeLoading] = useState(false);
   const [meError, setMeError] = useState<string | null>(null);
+  const [securityOpen, setSecurityOpen] = useState(false);
 
   const [release, setRelease] = useState<GitHubReleaseInfo | null>(null);
   const [releaseSettings, setReleaseSettings] = useState<PortalDisplaySettings>(DEFAULT_SETTINGS);
@@ -230,7 +231,7 @@ export default function App() {
   }
 
   if (!meData) return null;
-  if (!meData.mfa?.complete) return <SecuritySetup user={meData.user} status={meData.mfa} onComplete={loadMe} />;
+  if (!meData.mfa?.complete && (meData.mfa.enforcementActive || securityOpen)) return <SecuritySetup user={meData.user} status={meData.mfa} onComplete={loadMe} onSkip={() => setSecurityOpen(false)} />;
   if (!meData.mfa.sessionVerified) return <SecurityLoginChallenge user={meData.user} onComplete={loadMe} />;
 
   const unreadCount = meData.notifications.filter((n) => !n.isRead).length;
@@ -423,6 +424,12 @@ export default function App() {
         unreadNotifications={unreadCount}
         onSignOut={handleSignOut}
       >
+        {!meData.mfa.complete && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4">
+            <div><p className="text-sm font-semibold text-white">Protect your NOT3METQ account</p><p className="mt-1 text-xs text-zinc-400">Authenticator setup is required by 20 January 2027.</p></div>
+            <button type="button" onClick={() => setSecurityOpen(true)} className="min-h-10 rounded-xl bg-white px-4 text-xs font-semibold text-black">Set up authenticator</button>
+          </div>
+        )}
         {renderContent()}
       </PortalShell>
     </div>
