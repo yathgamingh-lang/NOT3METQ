@@ -929,7 +929,7 @@ export function createApp() {
     try {
       const dbUser = req.dbUser!;
       const { getMfaStatus, verifyMfaSession } = await import('./src/lib/account-mfa.ts');
-      const [mfa, premium, notifications, announcements, settings, adminCount] = await Promise.all([
+      const [mfaBase, premium, notifications, announcements, settings, adminCount] = await Promise.all([
         getMfaStatus(dbUser.uid),
         getUserPremiumState(dbUser.id),
         getNotificationsForUser(dbUser.id),
@@ -940,7 +940,7 @@ export function createApp() {
 
       const canClaimInitialAdmin = !hasEnvAdminAllowlist() && adminCount === 0;
       const mfaCookie = (req.headers.cookie ?? '').split(';').map((part) => part.trim()).find((part) => part.startsWith('not3metq_mfa='))?.slice('not3metq_mfa='.length);
-      mfa.sessionVerified = verifyMfaSession(dbUser.uid, mfaCookie);
+      const mfa = { ...mfaBase, sessionVerified: verifyMfaSession(dbUser.uid, mfaCookie) };
 
       res.json({
         mfa,
