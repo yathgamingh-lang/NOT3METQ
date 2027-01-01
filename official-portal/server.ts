@@ -276,7 +276,8 @@ export function createApp() {
       (body.description !== undefined && (typeof body.description !== 'string' || body.description.length > 5000)) ||
       (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 500 || body.tags.some((tag: unknown) => typeof tag !== 'string' || tag.length > 100))) ||
       (body.categoryId !== undefined && (typeof body.categoryId !== 'string' || !/^\\d{1,3}$/.test(body.categoryId))) ||
-      (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus))) {
+      (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus)) ||
+      (body.privacyStatus !== undefined && body.privacyStatus !== 'private' && body.confirmPublish !== true)) {
       res.status(400).json({ error: 'Invalid YouTube video update.' }); return;
     }
     if (!['title', 'description', 'tags', 'categoryId', 'privacyStatus'].some((key) => body[key] !== undefined)) {
@@ -312,7 +313,8 @@ export function createApp() {
     if (!/^[A-Za-z0-9_-]{6,64}$/.test(playlistId) ||
       (body.title !== undefined && (typeof body.title !== 'string' || body.title.length < 1 || body.title.length > 150)) ||
       (body.description !== undefined && (typeof body.description !== 'string' || body.description.length > 5000)) ||
-      (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus))) {
+      (body.privacyStatus !== undefined && !['private', 'unlisted', 'public'].includes(body.privacyStatus)) ||
+      (body.privacyStatus !== undefined && body.privacyStatus !== 'private' && body.confirmPublish !== true)) {
       res.status(400).json({ error: 'Invalid YouTube playlist update.' }); return;
     }
     if (!['title', 'description', 'privacyStatus'].some((key) => body[key] !== undefined)) {
