@@ -225,3 +225,29 @@ export async function fetchYouTubePlaylistsApi(): Promise<{ items?: Array<{ id?:
   const res = await authFetch('/api/youtube/playlists');
   return parseJsonOrThrow(res);
 }
+
+
+export interface YouTubeCommentThread {
+  id?: string;
+  snippet?: {
+    topLevelComment?: {
+      id?: string;
+      snippet?: { textDisplay?: string; authorDisplayName?: string };
+    };
+  };
+}
+
+export async function fetchYouTubeCommentsApi(videoId: string): Promise<{ items?: YouTubeCommentThread[] }> {
+  const res = await authFetch(`/api/youtube/videos/${encodeURIComponent(videoId)}/comments`);
+  return parseJsonOrThrow(res);
+}
+
+export async function deleteYouTubeCommentApi(commentId: string): Promise<void> {
+  const res = await authFetch(`/api/youtube/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE', body: JSON.stringify({ confirm: true }) });
+  await parseJsonOrThrow(res);
+}
+
+export async function updateYouTubePlaylistApi(playlistId: string, payload: { title?: string; description?: string; privacyStatus?: 'private' | 'unlisted' | 'public' }): Promise<void> {
+  const res = await authFetch(`/api/youtube/playlists/${encodeURIComponent(playlistId)}`, { method: 'PATCH', body: JSON.stringify(payload) });
+  await parseJsonOrThrow(res);
+}
