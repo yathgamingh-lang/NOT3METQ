@@ -187,6 +187,7 @@ export type PortalRoute =
   | 'premium'
   | 'ecosystem'
   | 'developer'
+  | 'api'
   | 'profile'
   | 'admin'
   | 'pair'
