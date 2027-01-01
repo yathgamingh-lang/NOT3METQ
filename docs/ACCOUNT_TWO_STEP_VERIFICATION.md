@@ -23,11 +23,15 @@ Existing `INTEGRATION_STATE_SECRET` (at least 32 bytes) and `INTEGRATION_TOKEN_E
 
 ## Database
 
-Migration `0005_account_mfa.sql` creates the per-account MFA table. Run the migration bundle from `official-portal` using a private production environment with `DATABASE_URL` configured:
+Migration `0005_account_mfa.sql` creates the per-account MFA table. From a trusted local checkout linked to the correct Vercel project, pull production environment values into the ignored local file, then run the migration bundle from `official-portal`:
 
 ```bash
+vercel link
+vercel env pull .env.local --environment=production
 npm run db:migrate:developer-api
 ```
+
+The migration runner reads `official-portal/.env.local`. Keep that file private and never commit or share it.
 
 The migration runner applies migrations 0003, 0004, and 0005 in one transaction. Do not paste database credentials into chat or commit them.
 
