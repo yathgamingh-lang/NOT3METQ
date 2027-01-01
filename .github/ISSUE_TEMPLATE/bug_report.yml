@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible NOT3METQ issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the problem clearly. Do not include secrets or personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open ... 2. Select ... 3. Observe ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Component and version
+      placeholder: "Terminal v0.4.5 / Portal commit or URL"
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and logs
+      description: Remove API keys, tokens, email addresses, and other sensitive information before posting.
