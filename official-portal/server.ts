@@ -141,7 +141,7 @@ export function createApp() {
   });
 
   // OAuth connect and callback endpoints. Provider credentials and tokens remain server-side.
-  const oauthProviders = ['meta', 'x', 'google', 'github'] as const;
+  const oauthProviders = ['google', 'github'] as const;
   type OAuthProvider = typeof oauthProviders[number];
   for (const provider of oauthProviders) {
     app.get(`/api/integrations/${provider}/connect`, requireAuth, async (req: AuthRequest, res) => {
@@ -331,13 +331,13 @@ export function createApp() {
 
   app.delete('/api/integrations/:provider', requireAuth, async (req: AuthRequest, res) => {
     const provider = req.params['provider'];
-    if (!['meta', 'x', 'google', 'github'].includes(provider ?? '') || !req.dbUser) {
+    if (!['google', 'github'].includes(provider ?? '') || !req.dbUser) {
       res.status(400).json({ error: 'Invalid integration provider.' });
       return;
     }
     try {
       const { revokeOAuthConnection } = await import('./src/lib/integration-oauth.ts');
-      const disconnected = await revokeOAuthConnection(req.dbUser.uid, provider as 'meta' | 'x' | 'google' | 'github');
+      const disconnected = await revokeOAuthConnection(req.dbUser.uid, provider as 'google' | 'github');
       res.setHeader('Cache-Control', 'private, no-store');
       res.json({ disconnected });
     } catch (error) {
@@ -348,13 +348,13 @@ export function createApp() {
 
   app.post('/api/integrations/:provider/refresh', requireAuth, async (req: AuthRequest, res) => {
     const provider = req.params['provider'];
-    if (!['meta', 'x', 'google'].includes(provider ?? '') || !req.dbUser) {
+    if (provider !== 'google' || !req.dbUser) {
       res.status(400).json({ error: 'Invalid integration provider.' });
       return;
     }
     try {
       const { refreshOAuthConnection } = await import('./src/lib/integration-oauth.ts');
-      const refreshed = await refreshOAuthConnection(req.dbUser.uid, provider as 'meta' | 'x' | 'google');
+      const refreshed = await refreshOAuthConnection(req.dbUser.uid, 'google');
       res.setHeader('Cache-Control', 'private, no-store');
       res.json({ refreshed });
     } catch (error) {
