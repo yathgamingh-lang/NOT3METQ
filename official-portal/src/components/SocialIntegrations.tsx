@@ -78,16 +78,16 @@ export function SocialIntegrations() {
     if (title === null) return;
     const description = window.prompt('Update video description:', video.snippet?.description ?? '');
     if (description === null) return;
-    const tagsInput = window.prompt('Video tags (comma separated; leave blank for none):', '');
+    const tagsInput = window.prompt('Video tags (comma separated; leave blank to keep current tags):', '');
     if (tagsInput === null) return;
-    const privacyInput = window.prompt('Privacy: private, unlisted, or public', 'private');
+    const privacyInput = window.prompt('Privacy: keep, private, unlisted, or public', 'keep');
     if (privacyInput === null) return;
     const privacyStatus = privacyInput.trim().toLowerCase();
-    if (!['private', 'unlisted', 'public'].includes(privacyStatus)) { setError('Privacy must be private, unlisted, or public.'); return; }
+    if (!['keep', 'private', 'unlisted', 'public'].includes(privacyStatus)) { setError('Privacy must be keep, private, unlisted, or public.'); return; }
     setYoutubeBusy(true);
     setError(null);
     try {
-      await updateYouTubeVideoApi(videoId, { title: title.trim(), description, tags: tagsInput.split(',').map((tag) => tag.trim()).filter(Boolean), privacyStatus: privacyStatus as 'private' | 'unlisted' | 'public' });
+      await updateYouTubeVideoApi(videoId, { title: title.trim(), description, ...(tagsInput.trim() ? { tags: tagsInput.split(',').map((tag) => tag.trim()).filter(Boolean) } : {}), ...(privacyStatus !== 'keep' ? { privacyStatus: privacyStatus as 'private' | 'unlisted' | 'public' } : {}) });
       await loadYouTubeContent();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update YouTube video.');
