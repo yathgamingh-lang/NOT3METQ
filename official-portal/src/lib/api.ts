@@ -269,3 +269,35 @@ export async function fetchYouTubeAnalyticsApi(startDate: string, endDate: strin
   const res = await authFetch(`/api/youtube/analytics?${query.toString()}`);
   return parseJsonOrThrow(res);
 }
+
+
+export async function uploadYouTubeVideoApi(file: File, metadata: {
+  title: string;
+  description: string;
+  categoryId: string;
+  privacyStatus: 'private' | 'unlisted' | 'public';
+}): Promise<{ id?: string; snippet?: { title?: string }; status?: { privacyStatus?: string } }> {
+  const confirmPublish = metadata.privacyStatus !== 'private'
+    ? window.confirm(`Confirm uploading this video as ${metadata.privacyStatus}. It may become visible to others.`)
+    : false;
+  if (metadata.privacyStatus !== 'private' && !confirmPublish) throw new Error('Upload cancelled.');
+  const sessionResponse = await authFetch('/api/youtube/uploads/session', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...metadata,
+      mimeType: file.type,
+      fileSizeBytes: file.size,
+      confirmUpload: true,
+      confirmPublish,
+    }),
+  });
+  const session = await parseJsonOrThrow<{ uploadUrl: string }>(sessionResponse);
+  const uploadResponse = await fetch(session.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type },
+    body: file,
+  });
+  const data = await uploadResponse.json().catch(() => ({})) as { error?: { message?: string }; id?: string; snippet?: { title?: string }; status?: { privacyStatus?: string } };
+  if (!uploadResponse.ok) throw new Error(data.error?.message || `YouTube video upload failed (${uploadResponse.status}).`);
+  return data;
+}
