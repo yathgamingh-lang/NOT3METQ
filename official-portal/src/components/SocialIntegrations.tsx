@@ -83,6 +83,12 @@ export function SocialIntegrations() {
             const googleScopes = connection?.scopes?.split(/[\s,]+/) ?? [];
             const youtubePermissionGranted = googleScopes.includes(YOUTUBE_READ_SCOPE);
             const youtubeChannelVerified = Boolean(connection?.accountLabel?.startsWith('YouTube: '));
+            const googleAccountLabel = connection?.accountLabel?.includes(' · Google: ')
+              ? connection.accountLabel.split(' · Google: ')[1]
+              : connection?.accountLabel;
+            const youtubeChannelLabel = youtubeChannelVerified
+              ? connection?.accountLabel?.split(' · Google: ')[0]
+              : null;
             return (
               <div key={provider.provider} className="rounded-xl border border-white/10 bg-black/20 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -108,8 +114,8 @@ export function SocialIntegrations() {
                         {youtubeChannelVerified ? 'Verified · channel found' : youtubePermissionGranted ? 'Permission granted · channel not verified' : 'Not connected / permission not confirmed'}
                       </span>
                     </div>
-                    {connection && <p className="mt-2 text-[11px] text-[#a1a1aa]">Google account: {connection.accountLabel || 'Authorized account'}</p>}
-                    {youtubeChannelVerified && <p className="mt-1 text-[11px] text-[#a1a1aa]">{connection?.accountLabel}</p>}
+                    {connection && <p className="mt-2 text-[11px] text-[#a1a1aa]">Google account: {googleAccountLabel || 'Authorized account'}</p>}
+                    {youtubeChannelVerified && <p className="mt-1 text-[11px] text-[#a1a1aa]">{youtubeChannelLabel}</p>}
                   </div>
                 )}
                 {provider.provider === 'github' && connection && (
