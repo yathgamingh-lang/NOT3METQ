@@ -406,3 +406,7 @@ export async function confirmMfaAuthenticatorApi(code: string): Promise<{ enable
 export async function acknowledgeMfaRecoveryCodesApi(): Promise<void> {
   await parseJsonOrThrow(await authFetch('/api/security/mfa/recovery/acknowledge', { method: 'POST' }));
 }
+
+export async function regenerateMfaRecoveryCodesApi(code: string): Promise<{ recoveryCodes: string[] }> {
+  return parseJsonOrThrow(await authFetch('/api/security/mfa/recovery/regenerate', { method: 'POST', body: JSON.stringify({ code }) }));
+}
