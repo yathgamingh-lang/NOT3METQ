@@ -283,6 +283,37 @@ export function createApp() {
     }
   });
 
+  app.post('/api/youtube/comments/:id/moderation', requireAuth, async (req: AuthRequest, res) => {
+    const commentId = String(req.params['id'] ?? '');
+    const moderationStatus = req.body?.moderationStatus;
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(commentId) || !['heldForReview', 'published', 'rejected'].includes(moderationStatus)) {
+      res.status(400).json({ error: 'Invalid comment moderation request.' }); return;
+    }
+    try {
+      const { moderateYouTubeComment } = await import('./src/lib/youtube-api.ts');
+      await moderateYouTubeComment(req.dbUser!.uid, commentId, moderationStatus);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ updated: true });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to update comment moderation.' });
+    }
+  });
+
+  app.delete('/api/youtube/playlists/:id', requireAuth, async (req: AuthRequest, res) => {
+    const playlistId = String(req.params['id'] ?? '');
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(playlistId) || req.body?.confirm !== true) {
+      res.status(400).json({ error: 'A valid playlist ID and explicit confirm=true are required.' }); return;
+    }
+    try {
+      const { deleteYouTubePlaylist } = await import('./src/lib/youtube-api.ts');
+      await deleteYouTubePlaylist(req.dbUser!.uid, playlistId);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ deleted: true });
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : 'Unable to delete YouTube playlist.' });
+    }
+  });
+
   app.delete('/api/youtube/comments/:id', requireAuth, async (req: AuthRequest, res) => {
     const commentId = String(req.params['id'] ?? '');
     if (!/^[A-Za-z0-9_-]{6,128}$/.test(commentId) || req.body?.confirm !== true) {
