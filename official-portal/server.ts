@@ -469,7 +469,7 @@ export function createApp() {
   app.post('/api/youtube/comments/:id/moderation', requireAuth, async (req: AuthRequest, res) => {
     const commentId = String(req.params['id'] ?? '');
     const moderationStatus = req.body?.moderationStatus;
-    if (!/^[A-Za-z0-9_-]{6,128}$/.test(commentId) || !['heldForReview', 'published', 'rejected'].includes(moderationStatus)) {
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(commentId) || !['heldForReview', 'published', 'rejected'].includes(moderationStatus) || req.body?.confirm !== true) {
       res.status(400).json({ error: 'Invalid comment moderation request.' }); return;
     }
     try {
