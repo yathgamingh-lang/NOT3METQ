@@ -27,7 +27,8 @@ const LABELS: Record<string, string> = {
 export function SocialIntegrations() {
   const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busyProvider, setBusyProvider] = useState<string | null>(null);\n  const [youtubeBusy, setYoutubeBusy] = useState(false);\n  const [youtubeVideos, setYoutubeVideos] = useState<YouTubeVideoItem[]>([]);\n  const [youtubePlaylists, setYoutubePlaylists] = useState<Array<{ id?: string; snippet?: { title?: string; description?: string } }>>([]);\n  const [youtubeLoaded, setYoutubeLoaded] = useState(false);\n  const [youtubeComments, setYoutubeComments] = useState<YouTubeCommentThread[]>([]);\n  const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
+  const [busyProvider, setBusyProvider] = useState<string | null>(null);
+  const [youtubeBusy, setYoutubeBusy] = useState(false);\n  const [youtubeVideos, setYoutubeVideos] = useState<YouTubeVideoItem[]>([]);\n  const [youtubePlaylists, setYoutubePlaylists] = useState<Array<{ id?: string; snippet?: { title?: string; description?: string } }>>([]);\n  const [youtubeLoaded, setYoutubeLoaded] = useState(false);\n  const [youtubeComments, setYoutubeComments] = useState<YouTubeCommentThread[]>([]);\n  const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
