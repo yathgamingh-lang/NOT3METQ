@@ -15,7 +15,7 @@
 - **Frontend:** React 19, Vite, Tailwind CSS v4, TypeScript
 - **Backend:** Express (`server.ts`) serving both `/api/*` endpoints and the compiled SPA bundle
 - **Identity:** Firebase Authentication (Google Sign-In popup, Email/Password sign-up/login, password reset) verified cryptographically on every protected backend route via `firebase-admin`
-- **Database:** PostgreSQL via Drizzle ORM (`src/db/schema.ts`, `src/db/index.ts`, `src/db/queries.ts`) — provisioned with Cloud SQL for PostgreSQL in this environment and ready for Neon PostgreSQL on Render
+- **Database:** PostgreSQL via Drizzle ORM (`src/db/schema.ts`, `src/db/index.ts`, `src/db/queries.ts`) — provisioned through the configured PostgreSQL provider
 - **Private Proof Storage:** Subscription proof screenshots are validated via magic-byte inspection (PNG/JPEG/WebP, max 5 MB), stored isolated from public static directories, and served solely via authenticated owner/admin endpoints (`GET /api/proofs/:id/file`, `DELETE /api/proofs/:id/file`)
 
 ## Key Features
@@ -47,13 +47,9 @@ Google Sign-In is pre-configured. To enable Email/Password sign-up, login, and p
 2. Navigate to **Authentication → Sign-in method**.
 3. Enable **Email/Password** and save.
 
-## Deploying to Render with Neon PostgreSQL
+## Deploying on Vercel
 
-1. Create a PostgreSQL database on [Neon](https://neon.tech) and copy its connection parameters (`host`, `database`, `role`, `password`).
-2. Push the schema using Drizzle Kit (`npx drizzle-kit push --config=src/db/drizzle.config.ts`).
-3. Create a Web Service on Render using the included `render.yaml` blueprint.
-4. Set `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME`, `SQL_SSL=true`, `ADMIN_UID_ALLOWLIST`, `ADMIN_EMAIL_ALLOWLIST`, and `ACTIVATION_CODE_SECRET` in Render's Environment dashboard.
-5. Add your Render domain to **Firebase Console → Authentication → Settings → Authorized domains**.
+The official portal is configured for Vercel. Set the production environment variables in the Vercel project settings, ensure the Firebase authorized domain includes the production Vercel domain, and deploy from the connected Git repository. Keep database credentials, OAuth client secrets, and token-encryption secrets in Vercel Environment Variables only; never commit them. The Vercel deployment configuration is in `vercel.json`.
 
 ## Running Locally & Testing
 
