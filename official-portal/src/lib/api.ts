@@ -410,3 +410,7 @@ export async function acknowledgeMfaRecoveryCodesApi(): Promise<void> {
 export async function regenerateMfaRecoveryCodesApi(code: string): Promise<{ recoveryCodes: string[] }> {
   return parseJsonOrThrow(await authFetch('/api/security/mfa/recovery/regenerate', { method: 'POST', body: JSON.stringify({ code }) }));
 }
+
+export async function verifyMfaLoginApi(code: string): Promise<void> {
+  await parseJsonOrThrow(await authFetch('/api/security/mfa/login/verify', { method: 'POST', body: JSON.stringify({ code }) }));
+}
