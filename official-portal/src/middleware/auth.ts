@@ -45,6 +45,14 @@ export async function requireAuth(
 
     req.dbUser = dbUser;
     req.isAdmin = allowlisted || dbUser.role === 'admin';
+    const setupAllowed = req.path === '/api/me' || req.path.startsWith('/api/security/');
+    if (!setupAllowed) {
+      const { isMfaComplete } = await import('../lib/account-mfa.ts');
+      if (!(await isMfaComplete(dbUser.uid))) {
+        res.status(403).json({ error: 'Complete mandatory NOT3METQ two-step verification to continue.', code: 'MFA_REQUIRED' });
+        return;
+      }
+    }
     next();
   } catch (error) {
     console.error('Authentication check failed:', error);
