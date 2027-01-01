@@ -207,6 +207,20 @@ export function createApp() {
       res.status(400).json({ error: error instanceof Error ? error.message : 'Authenticator verification failed.' });
     }
   });
+
+  app.post('/api/security/mfa/recovery/regenerate', requireAuth, async (req: AuthRequest, res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    try {
+      const { regenerateRecoveryCodes } = await import('./src/lib/account-mfa.ts');
+      const recoveryCodes = await regenerateRecoveryCodes(req.dbUser!.uid, code);
+      if (!recoveryCodes) { res.status(400).json({ error: 'Authenticator code did not match. Recovery codes were not changed.' }); return; }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ recoveryCodes });
+    } catch {
+      res.status(503).json({ error: 'Could not regenerate recovery codes.' });
+    }
+  });
+
   app.post('/api/security/mfa/recovery/acknowledge', requireAuth, async (req: AuthRequest, res) => {
     try {
       const { acknowledgeRecoveryCodes } = await import('./src/lib/account-mfa.ts');
