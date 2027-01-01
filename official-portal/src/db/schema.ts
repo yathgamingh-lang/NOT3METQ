@@ -187,6 +187,8 @@ export const developerApiKeys = pgTable(
     scopes: text('scopes').notNull(),
     status: text('status').notNull().default('active'),
     lastUsedAt: timestamp('last_used_at'),
+    windowStartedAt: timestamp('window_started_at'),
+    requestCount: integer('request_count').notNull().default(0),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     revokedAt: timestamp('revoked_at'),
   },
