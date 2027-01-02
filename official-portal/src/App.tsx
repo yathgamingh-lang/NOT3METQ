@@ -19,6 +19,7 @@ const PairDevice = lazy(() => import('./components/PairDevice.tsx').then((m) => 
 const DeveloperApiSection = lazy(() => import('./components/DeveloperApiSection.tsx').then((m) => ({ default: m.DeveloperApiSection })));
 const SecuritySetup = lazy(() => import('./components/SecuritySetup.tsx').then((m) => ({ default: m.SecuritySetup })));
 const SecurityLoginChallenge = lazy(() => import('./components/SecurityLoginChallenge.tsx').then((m) => ({ default: m.SecurityLoginChallenge })));
+const OAuthConsent = lazy(() => import('./components/OAuthConsent.tsx').then((m) => ({ default: m.OAuthConsent })));
 
 
 
@@ -268,6 +269,7 @@ export default function App() {
   if (!meData) return null;
   if (!meData.mfa?.complete && (securityOpen || meData.mfa.enforcementActive)) return <SecuritySetup user={meData.user} status={meData.mfa} onComplete={loadMe} />;
   if (meData.mfa.authenticatorEnabled && meData.mfa.sessionVerified === false) return <SecurityLoginChallenge user={meData.user} onComplete={loadMe} />;
+  if (window.location.pathname === '/oauth/consent') return <OAuthConsent />;
 
   const unreadCount = meData.notifications.filter((n) => !n.isRead).length;
   const activeSettings = meData.portalSettings ?? releaseSettings;
