@@ -81,7 +81,24 @@ export async function sendMfaEmailCode(uid: string, email: string) {
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from, to: [email], subject: 'Your NOT3METQ security verification code', text: `Your NOT3METQ verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.` }),
   });
-  if (!response.ok) throw new Error('Could not send the account verification email. Check the email provider configuration.');
+  if (!response.ok) {
+    let providerMessage = '';
+    let providerCode = '';
+    try {
+      const payload = await response.json() as { message?: unknown; name?: unknown };
+      if (typeof payload.message === 'string') providerMessage = payload.message.slice(0, 240);
+      if (typeof payload.name === 'string') providerCode = payload.name.slice(0, 80);
+    } catch {
+      // Do not expose response bodies or credentials in client errors.
+    }
+    console.error('[MFA email] Resend rejected request', {
+      status: response.status,
+      providerCode: providerCode || undefined,
+      providerMessage: providerMessage || undefined,
+    });
+    const safeReason = providerMessage || providerCode || 'Email provider rejected the request';
+    throw new Error(`Email provider error (${response.status}): ${safeReason}`);
+  }
   await db.execute(sql`INSERT INTO account_mfa (user_uid, email_code_hash, email_code_expires_at, email_code_attempts, email_last_sent_at, updated_at) VALUES (${uid}, ${digest(uid + ':' + code)}, NOW() + INTERVAL '10 minutes', 0, NOW(), NOW()) ON CONFLICT (user_uid) DO UPDATE SET email_code_hash = EXCLUDED.email_code_hash, email_code_expires_at = EXCLUDED.email_code_expires_at, email_code_attempts = 0, email_last_sent_at = NOW(), email_verified_at = NULL, pending_secret_ciphertext = NULL, totp_secret_ciphertext = NULL, enabled_at = NULL, recovery_hashes = NULL, recovery_acknowledged_at = NULL, updated_at = NOW()`);
 }
 export async function verifyMfaEmailCode(uid: string, code: string) {
