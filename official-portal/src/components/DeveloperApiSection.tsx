@@ -37,7 +37,7 @@ export function DeveloperApiSection() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const load = async () => { try { const [keyData, appData] = await Promise.all([json<{ keys: KeyRow[] }>(await authFetch('/api/developer/keys')), json<{ connections: ConnectedApp[] }>(await authFetch('/api/oauth/connections'))]); setKeys(keyData.keys); setConnectedApps(appData.connections); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to load keys and connected apps.'); } };
+  const load = async () => { try { const keyData = await json<{ keys: KeyRow[] }>(await authFetch('/api/developer/keys')); setKeys(keyData.keys); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to load keys.'); } try { const appData = await json<{ connections: ConnectedApp[] }>(await authFetch('/api/oauth/connections')); setConnectedApps(appData.connections); } catch { setConnectedApps([]); } };
   useEffect(() => { void load(); }, []);
   const create = async () => {
     setBusy(true); setError(''); setNewSecret('');
