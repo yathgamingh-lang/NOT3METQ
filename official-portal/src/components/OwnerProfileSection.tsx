@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { ExternalLink, GitBranch, Youtube } from 'lucide-react';
 import type { PortalDisplaySettings } from '../types/portal.ts';
+import developerMonolithImage from '../assets/images/developer_monolith_bg_1798550961631.jpg';
 
 interface OwnerProfileSectionProps {
   settings: PortalDisplaySettings;
 }
 
-const DEVELOPER_BG = '/src/assets/images/developer_monolith_bg_1798550961631.jpg';
+const DEVELOPER_BG = developerMonolithImage;
 const GITHUB_URL = 'https://github.com/yathgamingh-lang/NOT3METQ';
 const YOUTUBE_URL = 'https://youtube.com/@NOWEMPIREOFF';
 
