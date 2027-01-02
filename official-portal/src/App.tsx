@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { Loader2, Megaphone } from 'lucide-react';
 import { auth, logOut } from './lib/firebase.ts';
@@ -7,17 +7,26 @@ import { ParticleField } from './components/ParticleField.tsx';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { PortalShell } from './components/PortalShell.tsx';
 import { LatestReleaseCard } from './components/LatestReleaseCard.tsx';
-import { AiPremiumSection } from './components/AiPremiumSection.tsx';
+
 import { EcosystemLockedCards } from './components/EcosystemLockedCards.tsx';
 import { OwnerProfileSection } from './components/OwnerProfileSection.tsx';
-import { ProfileView } from './components/ProfileView.tsx';
-import { AdminDashboard } from './components/AdminDashboard.tsx';
-import { LegalPages } from './components/LegalPages.tsx';
-import { NotFoundView } from './components/NotFoundView.tsx';
-import { PairDevice } from './components/PairDevice.tsx';
-import { DeveloperApiSection } from './components/DeveloperApiSection.tsx';
-import { SecuritySetup } from './components/SecuritySetup.tsx';
-import { SecurityLoginChallenge } from './components/SecurityLoginChallenge.tsx';
+const AiPremiumSection = lazy(() => import('./components/AiPremiumSection.tsx').then((m) => ({ default: m.AiPremiumSection })));
+const ProfileView = lazy(() => import('./components/ProfileView.tsx').then((m) => ({ default: m.ProfileView })));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard.tsx').then((m) => ({ default: m.AdminDashboard })));
+const LegalPages = lazy(() => import('./components/LegalPages.tsx').then((m) => ({ default: m.LegalPages })));
+const NotFoundView = lazy(() => import('./components/NotFoundView.tsx').then((m) => ({ default: m.NotFoundView })));
+const PairDevice = lazy(() => import('./components/PairDevice.tsx').then((m) => ({ default: m.PairDevice })));
+const DeveloperApiSection = lazy(() => import('./components/DeveloperApiSection.tsx').then((m) => ({ default: m.DeveloperApiSection })));
+const SecuritySetup = lazy(() => import('./components/SecuritySetup.tsx').then((m) => ({ default: m.SecuritySetup })));
+const SecurityLoginChallenge = lazy(() => import('./components/SecurityLoginChallenge.tsx').then((m) => ({ default: m.SecurityLoginChallenge })));
+
+
+
+
+
+
+
+
 import { clearMfaSessionApi } from './lib/api.ts';
 import type {
   GitHubReleaseInfo,
