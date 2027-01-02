@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Building2, Eye, EyeOff, Github, Loader2, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Github, Loader2, ShieldCheck } from 'lucide-react';
 import {
   formatFirebaseAuthError,
   loginWithEmail,
   requestPasswordReset,
   signInWithGoogle,
   signInWithGitHub,
-  signInWithOrganizationSso,
   signUpWithEmail,
 } from '../lib/firebase.ts';
 import type { PortalRoute } from '../types/portal.ts';
@@ -28,7 +27,6 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
-  const [ssoLoading, setSsoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
@@ -56,12 +54,6 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
     setError(null); setSuccess(null); setGithubLoading(true);
     try { await signInWithGitHub(); } catch (err) { setError(formatFirebaseAuthError(err)); }
     finally { setGithubLoading(false); }
-  };
-
-  const handleOrganizationSso = async () => {
-    setError(null); setSuccess(null); setSsoLoading(true);
-    try { await signInWithOrganizationSso(); } catch (err) { setError(formatFirebaseAuthError(err)); }
-    finally { setSsoLoading(false); }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -261,12 +253,13 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
                   <span className="h-px flex-1 bg-white/[0.08]" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <button type="button" disabled={loading || googleLoading || githubLoading || ssoLoading} onClick={handleGitHubSignIn} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-black px-3 text-sm font-medium text-white transition hover:border-[#d4af37] disabled:opacity-50">
+                  <button type="button" disabled={loading || googleLoading || githubLoading} onClick={handleGitHubSignIn} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-black px-3 text-sm font-medium text-white transition hover:border-[#d4af37] disabled:opacity-50">
                     {githubLoading ? <Loader2 className="h-4 w-4 animate-spin text-[#d4af37]" /> : <Github className="h-4 w-4 text-[#d4af37]" />} GitHub
                   </button>
-                  <button type="button" disabled={loading || googleLoading || githubLoading || ssoLoading} onClick={handleOrganizationSso} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-black px-3 text-sm font-medium text-white transition hover:border-[#d4af37] disabled:opacity-50">
-                    {ssoLoading ? <Loader2 className="h-4 w-4 animate-spin text-[#d4af37]" /> : <Building2 className="h-4 w-4 text-[#d4af37]" />} Organization SSO
-                  </button>
+                  <div className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-black px-3 text-sm font-medium text-white/70" aria-label="Organization SSO coming soon">
+                    <span className="text-[#d4af37]">Organization SSO</span>
+                    <span className="rounded-md border border-[#d4af37]/30 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[#d4af37]">Coming Soon</span>
+                  </div>
                 </div>
               </div>
             )}
@@ -373,7 +366,7 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
 
               <button
                 type="submit"
-                disabled={loading || googleLoading || githubLoading || ssoLoading}
+                disabled={loading || googleLoading || githubLoading}
                 className="btn-gold-glow mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
