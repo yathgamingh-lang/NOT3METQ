@@ -159,17 +159,20 @@ export async function approveOAuthAuthorization(req: AuthRequest, res: Response)
 }
 
 export async function denyOAuthAuthorization(req: Request, res: Response) {
-  const { redirect_uri, state } = req.body ?? {};
-  if (typeof redirect_uri !== 'string' || typeof state !== 'string' || state.length < 16 || state.length > 512) {
-    oauthError(res, 400, 'invalid_request', 'A validated redirect URI and state are required.');
+  const { client_id, redirect_uri, state } = req.body ?? {};
+  if (typeof client_id !== 'string' || typeof redirect_uri !== 'string' ||
+      typeof state !== 'string' || state.length < 16 || state.length > 512) {
+    oauthError(res, 400, 'invalid_request', 'A client ID, validated redirect URI, and state are required.');
     return;
   }
-  // Denial is only redirected after matching a registered client URI.
-  const clients = await db.select({ redirectUris: oauthClients.redirectUris }).from(oauthClients);
-  const allowed = clients.some((client) => {
-    try { return (JSON.parse(client.redirectUris) as unknown[]).includes(redirect_uri); } catch { return false; }
-  });
-  if (!allowed) { oauthError(res, 400, 'invalid_request', 'Unregistered redirect URI.'); return; }
+  const [client] = await db.select().from(oauthClients).where(eq(oauthClients.clientId, client_id)).limit(1);
+  if (!client) { oauthError(res, 400, 'invalid_client', 'The OAuth client is not registered.'); return; }
+  let registered: unknown;
+  try { registered = JSON.parse(client.redirectUris); } catch { registered = null; }
+  if (!Array.isArray(registered) || !registered.includes(redirect_uri)) {
+    oauthError(res, 400, 'invalid_request', 'The redirect URI does not exactly match the registered client URI.');
+    return;
+  }
   json(res, 200, { redirect_url: appendQuery(redirect_uri, { error: 'access_denied', state }) });
 }
 
