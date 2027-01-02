@@ -116,6 +116,7 @@ export async function beginOAuthAuthorization(req: Request, res: Response) {
   }
   const consent = new URL('/oauth/consent', issuer());
   consent.searchParams.set('client_id', client_id);
+  consent.searchParams.set('client_name', client.clientName);
   consent.searchParams.set('redirect_uri', redirect_uri);
   consent.searchParams.set('scope', scopesText(scopes));
   consent.searchParams.set('state', state);
@@ -183,18 +184,24 @@ export async function exchangeOAuthToken(req: Request, res: Response) {
   }
   try {
     const now = new Date();
-    const [record] = await db.update(oauthAuthorizationCodes).set({ consumedAt: now })
-      .where(and(
-        eq(oauthAuthorizationCodes.codeHash, sha256Hex(code)),
-        eq(oauthAuthorizationCodes.clientId, client_id),
-        eq(oauthAuthorizationCodes.redirectUri, redirect_uri),
-        isNull(oauthAuthorizationCodes.consumedAt),
-        gt(oauthAuthorizationCodes.expiresAt, now),
-      ))
-      .returning();
-    if (!record || record.codeChallengeMethod !== 'S256' ||
-        !safeEqualText(record.codeChallenge, createPkceS256Challenge(code_verifier))) {
+    const [candidate] = await db.select().from(oauthAuthorizationCodes).where(and(
+      eq(oauthAuthorizationCodes.codeHash, sha256Hex(code)),
+      eq(oauthAuthorizationCodes.clientId, client_id),
+      eq(oauthAuthorizationCodes.redirectUri, redirect_uri),
+      isNull(oauthAuthorizationCodes.consumedAt),
+      gt(oauthAuthorizationCodes.expiresAt, now),
+    )).limit(1);
+    if (!candidate || candidate.codeChallengeMethod !== 'S256' ||
+        !safeEqualText(candidate.codeChallenge, createPkceS256Challenge(code_verifier))) {
       oauthError(res, 400, 'invalid_grant', 'Authorization code is invalid, expired, already used, or PKCE verification failed.');
+      return;
+    }
+    // Consume only after PKCE passes; the conditional update makes replay atomic.
+    const [record] = await db.update(oauthAuthorizationCodes).set({ consumedAt: now })
+      .where(and(eq(oauthAuthorizationCodes.id, candidate.id), isNull(oauthAuthorizationCodes.consumedAt)))
+      .returning();
+    if (!record) {
+      oauthError(res, 400, 'invalid_grant', 'Authorization code has already been used.');
       return;
     }
     const accessToken = `ntq_oauth_${createOpaqueSecret(32)}`;
