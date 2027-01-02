@@ -25,6 +25,10 @@
       "destination": "/api/me?__not3_path=/.well-known/oauth-protected-resource"
     },
     {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "destination": "/api/me?__not3_path=/.well-known/oauth-protected-resource/mcp"
+    },
+    {
       "source": "/mcp",
       "destination": "/api/me?__not3_path=/mcp"
     },
