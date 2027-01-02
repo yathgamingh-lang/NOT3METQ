@@ -2,6 +2,8 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  GithubAuthProvider,
+  OAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -15,9 +17,19 @@ import firebaseConfig from '../../firebase-applet-config.json';
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
+export const githubAuthProvider = new GithubAuthProvider();
+githubAuthProvider.addScope('user:email');
+// Configure this OIDC provider ID in Firebase Authentication for NOT3METQ organization SSO.
+export const organizationSsoProvider = new OAuthProvider('oidc.not3metq-sso');
 
 export const signInWithGoogle = (): Promise<UserCredential> =>
   signInWithPopup(auth, googleAuthProvider);
+
+export const signInWithGitHub = (): Promise<UserCredential> =>
+  signInWithPopup(auth, githubAuthProvider);
+
+export const signInWithOrganizationSso = (): Promise<UserCredential> =>
+  signInWithPopup(auth, organizationSsoProvider);
 
 export const loginWithEmail = (email: string, password: string): Promise<UserCredential> =>
   signInWithEmailAndPassword(auth, email.trim(), password);

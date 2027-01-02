@@ -18,6 +18,7 @@ if (process.env.VERCEL !== '1' || process.env.VERCEL_ENV !== 'production') {
     resolve(here, '../src/db/migrations/0003_developer_api_keys.sql'),
     resolve(here, '../src/db/migrations/0004_developer_api_rate_limits.sql'),
     resolve(here, '../src/db/migrations/0005_account_mfa.sql'),
+    resolve(here, '../src/db/migrations/0006_security_enrollment.sql'),
   ];
   const pool = new Pool({
     connectionString,

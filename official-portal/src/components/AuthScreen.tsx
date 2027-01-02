@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
+import { Building2, Eye, EyeOff, Github, Loader2, ShieldCheck } from 'lucide-react';
 import {
   formatFirebaseAuthError,
   loginWithEmail,
   requestPasswordReset,
   signInWithGoogle,
+  signInWithGitHub,
+  signInWithOrganizationSso,
   signUpWithEmail,
 } from '../lib/firebase.ts';
 import type { PortalRoute } from '../types/portal.ts';
@@ -25,6 +27,8 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
+  const [ssoLoading, setSsoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
@@ -46,6 +50,18 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
     } finally {
       setGoogleLoading(false);
     }
+  };
+
+  const handleGitHubSignIn = async () => {
+    setError(null); setSuccess(null); setGithubLoading(true);
+    try { await signInWithGitHub(); } catch (err) { setError(formatFirebaseAuthError(err)); }
+    finally { setGithubLoading(false); }
+  };
+
+  const handleOrganizationSso = async () => {
+    setError(null); setSuccess(null); setSsoLoading(true);
+    try { await signInWithOrganizationSso(); } catch (err) { setError(formatFirebaseAuthError(err)); }
+    finally { setSsoLoading(false); }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -244,6 +260,14 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
                   <span>or continue with email</span>
                   <span className="h-px flex-1 bg-white/[0.08]" />
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <button type="button" disabled={loading || googleLoading || githubLoading || ssoLoading} onClick={handleGitHubSignIn} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-black px-3 text-sm font-medium text-white transition hover:border-[#d4af37] disabled:opacity-50">
+                    {githubLoading ? <Loader2 className="h-4 w-4 animate-spin text-[#d4af37]" /> : <Github className="h-4 w-4 text-[#d4af37]" />} GitHub
+                  </button>
+                  <button type="button" disabled={loading || googleLoading || githubLoading || ssoLoading} onClick={handleOrganizationSso} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-black px-3 text-sm font-medium text-white transition hover:border-[#d4af37] disabled:opacity-50">
+                    {ssoLoading ? <Loader2 className="h-4 w-4 animate-spin text-[#d4af37]" /> : <Building2 className="h-4 w-4 text-[#d4af37]" />} Organization SSO
+                  </button>
+                </div>
               </div>
             )}
 
@@ -349,7 +373,7 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
 
               <button
                 type="submit"
-                disabled={loading || googleLoading}
+                disabled={loading || googleLoading || githubLoading || ssoLoading}
                 className="btn-gold-glow mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
