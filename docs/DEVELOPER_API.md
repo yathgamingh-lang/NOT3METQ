@@ -89,7 +89,7 @@ Supported MCP methods in this first release: `initialize`, `ping`, `tools/list`,
 
 The API key is user-owned, revocable from the Developer API section, stored as a SHA-256 hash, and subject to the existing per-key rate limit. Keep the secret server-side and never paste it into public chats or browser code.
 
-**Important:** This is a scoped API-key authentication phase, not the planned OAuth 2.1 authorization-code + PKCE flow. Google sign-in and mandatory MFA protect the portal session used to create the key; ChatGPT does not yet receive a separate OAuth consent screen. Do not describe this release as one-click Google OAuth linking. ChatGPT plan/workspace support for arbitrary custom MCP servers also varies; public hosting does not guarantee availability on every plan.
+**OAuth implementation status:** The feature branch now includes OAuth authorization-server metadata, dynamic public-client registration, Authorization Code + PKCE S256 exchange, a NOT3METQ consent screen after portal sign-in and existing MFA checks, one-hour hashed access tokens, a revocation endpoint, and OAuth bearer authentication at `/mcp`. This is committed to the feature branch only; it has not been preview-verified, and the migration has not been applied to production. A Connected Apps management view and full automated protocol/security tests remain outstanding. ChatGPT plan/workspace support for arbitrary custom MCP servers varies; public hosting does not guarantee availability on every plan.
 
 ## Google AI Studio Build projects
 
