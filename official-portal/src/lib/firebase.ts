@@ -4,12 +4,15 @@ import {
   GoogleAuthProvider,
   GithubAuthProvider,
   signInWithPopup,
+  linkWithCredential,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
   sendPasswordResetEmail,
   signOut,
   type UserCredential,
+  type User,
+  type OAuthCredential,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -18,14 +21,43 @@ export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
 export const githubAuthProvider = new GithubAuthProvider();
 githubAuthProvider.addScope('user:email');
-export const signInWithGoogle = (): Promise<UserCredential> =>
-  signInWithPopup(auth, googleAuthProvider);
+let pendingGitHubCredential: OAuthCredential | null = null;
 
-export const signInWithGitHub = (): Promise<UserCredential> =>
-  signInWithPopup(auth, githubAuthProvider);
+function isAccountExistsWithDifferentCredential(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error &&
+    (error as { code: unknown }).code === 'auth/account-exists-with-different-credential';
+}
 
-export const loginWithEmail = (email: string, password: string): Promise<UserCredential> =>
-  signInWithEmailAndPassword(auth, email.trim(), password);
+async function linkPendingGitHubCredential(user: User): Promise<void> {
+  if (!pendingGitHubCredential) return;
+  await linkWithCredential(user, pendingGitHubCredential);
+  pendingGitHubCredential = null;
+}
+
+export const signInWithGoogle = async (): Promise<UserCredential> => {
+  const result = await signInWithPopup(auth, googleAuthProvider);
+  await linkPendingGitHubCredential(result.user);
+  return result;
+};
+
+export const signInWithGitHub = async (): Promise<UserCredential> => {
+  try {
+    return await signInWithPopup(auth, githubAuthProvider);
+  } catch (error) {
+    if (isAccountExistsWithDifferentCredential(error)) {
+      pendingGitHubCredential = GithubAuthProvider.credentialFromError(
+        error as Parameters<typeof GithubAuthProvider.credentialFromError>[0],
+      );
+    }
+    throw error;
+  }
+};
+
+export const loginWithEmail = async (email: string, password: string): Promise<UserCredential> => {
+  const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+  await linkPendingGitHubCredential(result.user);
+  return result;
+};
 
 export async function signUpWithEmail(
   name: string,
@@ -80,6 +112,10 @@ export function formatFirebaseAuthError(error: unknown): string {
       return 'Incorrect email address or password.';
     case 'auth/email-already-in-use':
       return 'An account with this email address already exists. Try signing in instead.';
+    case 'auth/account-exists-with-different-credential':
+      return 'This email already has a NOT3METQ account with another sign-in method. Sign in below using the same Google account or email and password; GitHub will then be linked to that account.';
+    case 'auth/credential-already-in-use':
+      return 'This GitHub account is already linked to another NOT3METQ account. Sign in to the account it is linked to.';
     case 'auth/weak-password':
       return 'Password must be at least 6 characters long.';
     case 'auth/invalid-email':
