@@ -45,7 +45,15 @@ export async function requireAuth(
 
     req.dbUser = dbUser;
     req.isAdmin = allowlisted || dbUser.role === 'admin';
-    const setupAllowed = req.path === '/api/me' || req.path.startsWith('/api/security/');
+    // Vercel's catch-all adapter can expose the same profile route as `/me`
+    // when the API is mounted under `/api`. Keep the exemption exact so no
+    // other endpoint can bypass MFA enforcement.
+    const authPath = req.path.replace(/\/+$/, '') || '/';
+    const setupAllowed =
+      authPath === '/api/me' ||
+      authPath === '/me' ||
+      authPath.startsWith('/api/security/') ||
+      authPath.startsWith('/security/');
     if (!setupAllowed) {
       const { isMfaComplete, isMfaEnforcementActive, verifyMfaSession } = await import('../lib/account-mfa.ts');
       const cookie = req.headers.cookie ?? '';
