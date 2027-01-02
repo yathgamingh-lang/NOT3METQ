@@ -83,6 +83,17 @@ export function createApp() {
 
   app.use(express.json({ limit: '1mb' }));
 
+  // Vercel may invoke the Express entrypoint directly for rewritten /api/v1/*
+  // requests instead of passing through api/[...path].ts. Normalize that
+  // internal prefix here as well so the public /v1 routes always match.
+  app.use((req, _res, next) => {
+    if (/^\/api\/v1(?:\/|$)/.test(req.url)) {
+      req.url = req.url.replace(/^\/api(?=\/v1(?:\/|$))/, '');
+      req.originalUrl = req.url;
+    }
+    next();
+  });
+
   app.get('/api/health', async (req, res) => {
     // Vercel maps the nested readiness URL onto this known-good function route.
     if (req.query['readiness'] === '1') {
