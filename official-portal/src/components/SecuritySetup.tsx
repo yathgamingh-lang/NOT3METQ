@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Copy, Download, KeyRound, Loader2, LockKeyhole, Mail, ShieldCheck, Smartphone } from 'lucide-react';
+import { Check, Copy, Download, KeyRound, Loader2, LockKeyhole, Mail, Satellite, ShieldCheck, Smartphone } from 'lucide-react';
 import { acknowledgeMfaRecoveryCodesApi, confirmMfaAuthenticatorApi, regenerateMfaRecoveryCodesApi, sendMfaEmailCodeApi, startMfaAuthenticatorApi, verifyMfaEmailCodeApi } from '../lib/api.ts';
 import type { MfaStatus, PortalUser } from '../types/portal.ts';
 
@@ -55,7 +55,7 @@ export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
   const finish = () => run(async () => {
     if (!saved) throw new Error('Please copy or download your recovery codes first.');
     if (okText.trim().toUpperCase() !== 'OK') throw new Error('Type OK to confirm that you saved your recovery codes.');
-    await acknowledgeMfaRecoveryCodesApi(); setStep('finish'); await onComplete();
+    await acknowledgeMfaRecoveryCodesApi(); setStep('finish'); await new Promise((resolve) => window.setTimeout(resolve, 1800)); await onComplete();
   });
 
   return (
@@ -66,7 +66,7 @@ export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
           <div className="relative mx-auto mb-4 flex h-24 w-24 items-center justify-center">
             <div className="absolute inset-0 rounded-full border border-[#d4af37]/30 shadow-[0_0_32px_rgba(212,175,55,.12)]" />
             <div className="h-16 w-16 overflow-hidden rounded-full border border-[#d4af37]/60 bg-black">{user.avatarUrl ? <img src={user.avatarUrl} alt="Your signed-in account profile" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xl font-semibold text-white">{user.displayName.slice(0,1).toUpperCase()}</div>}</div>
-            <div className="absolute inset-0 animate-[spin_5s_linear_infinite]"><div className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full border border-[#d4af37]/50 bg-black p-2 shadow-[0_0_18px_rgba(212,175,55,.2)]"><Smartphone className="h-4 w-4 text-[#d4af37]" /></div></div>
+            <div className="absolute inset-0 animate-[spin_5s_linear_infinite]"><div className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full border border-[#d4af37]/50 bg-black p-2 shadow-[0_0_18px_rgba(212,175,55,.2)]"><Satellite className="h-4 w-4 text-[#d4af37]" /></div></div>
           </div>
           <h1 className="font-display text-3xl font-bold tracking-[0.16em] text-white">NOT3METQ</h1>
           <p className="mt-2 text-sm text-zinc-400">Mandatory account authentication · Two-step verification</p>

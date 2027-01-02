@@ -169,7 +169,9 @@ export function verifyMfaSession(uid: string, token: string | undefined): boolea
 
 export async function deferMfaReminder(uid: string): Promise<string> {
   if (Date.now() > REMINDER_CUTOFF) throw new Error('The reminder option is no longer available. Authenticate your account to continue.');
-  if ((await getMfaStatus(uid)).complete) throw new Error('Your account is already authenticated.');
+  const currentStatus = await getMfaStatus(uid);
+  if (currentStatus.complete) throw new Error('Your account is already authenticated.');
+  if (currentStatus.remindAt && Date.parse(currentStatus.remindAt) > Date.now()) throw new Error('A reminder is already scheduled.');
   const remindAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   await db.execute(sql`INSERT INTO account_mfa (user_uid, reminder_until, updated_at) VALUES (${uid}, ${remindAt}, NOW()) ON CONFLICT (user_uid) DO UPDATE SET reminder_until = EXCLUDED.reminder_until, updated_at = NOW() WHERE account_mfa.enabled_at IS NULL`);
   return remindAt.toISOString();

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, ShieldCheck, Smartphone, KeyRound } from 'lucide-react';
+import { Loader2, ShieldCheck, Satellite, Smartphone, KeyRound } from 'lucide-react';
 import { verifyMfaLoginApi } from '../lib/api.ts';
 import type { PortalUser } from '../types/portal.ts';
 
@@ -23,7 +23,7 @@ export function SecurityLoginChallenge({ user, onComplete }: { user: PortalUser;
       <div className="relative mx-auto my-8 flex h-28 w-28 items-center justify-center">
         <div className="absolute inset-0 rounded-full border border-white/15" />
         <div className="h-16 w-16 overflow-hidden rounded-full border border-white/20 bg-zinc-900">{user.avatarUrl ? <img src={user.avatarUrl} alt="Account avatar" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-2xl">{user.displayName.slice(0,1).toUpperCase()}</span>}</div>
-        <div className="absolute inset-0 animate-[spin_5s_linear_infinite]"><div className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full border border-white/20 bg-[#111116] p-2"><Smartphone className="h-4 w-4" /></div></div>
+        <div className="absolute inset-0 animate-[spin_5s_linear_infinite]"><div className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full border border-white/20 bg-[#111116] p-2"><Satellite className="h-4 w-4 text-[#d4af37]" /></div></div>
       </div>
       <p className="text-sm text-zinc-300">Enter the current code from your authenticator app for <span className="font-medium text-white">{user.email}</span>.</p>
       <div className="mt-5 flex items-center justify-center gap-2 text-xs text-zinc-500">{recoveryMode ? <KeyRound className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />}{recoveryMode ? 'One-time recovery code' : 'Six-digit authenticator code'}</div>
