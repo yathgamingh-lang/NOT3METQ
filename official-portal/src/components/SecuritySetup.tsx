@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Copy, Download, Loader2, Mail, ShieldCheck, Smartphone } from 'lucide-react';
+import { Check, Copy, Download, KeyRound, Loader2, LockKeyhole, Mail, Satellite, ShieldCheck, Smartphone } from 'lucide-react';
 import { acknowledgeMfaRecoveryCodesApi, confirmMfaAuthenticatorApi, regenerateMfaRecoveryCodesApi, sendMfaEmailCodeApi, startMfaAuthenticatorApi, verifyMfaEmailCodeApi } from '../lib/api.ts';
 import type { MfaStatus, PortalUser } from '../types/portal.ts';
 
@@ -55,7 +55,7 @@ export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
   const finish = () => run(async () => {
     if (!saved) throw new Error('Please copy or download your recovery codes first.');
     if (okText.trim().toUpperCase() !== 'OK') throw new Error('Type OK to confirm that you saved your recovery codes.');
-    await acknowledgeMfaRecoveryCodesApi(); setStep('finish'); await onComplete();
+    await acknowledgeMfaRecoveryCodesApi(); setStep('finish'); await new Promise((resolve) => window.setTimeout(resolve, 1800)); await onComplete();
   });
 
   return (
@@ -63,14 +63,18 @@ export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.09),transparent_45%),radial-gradient(ellipse_at_90%_90%,rgba(212,175,55,0.10),transparent_35%)]" />
       <div className="relative w-full max-w-3xl">
         <header className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] shadow-[0_0_35px_rgba(255,255,255,0.08)]"><ShieldCheck className="h-6 w-6 text-white" /></div>
+          <div className="relative mx-auto mb-4 flex h-24 w-24 items-center justify-center">
+            <div className="absolute inset-0 rounded-full border border-[#d4af37]/30 shadow-[0_0_32px_rgba(212,175,55,.12)]" />
+            <div className="h-16 w-16 overflow-hidden rounded-full border border-[#d4af37]/60 bg-black">{user.avatarUrl ? <img src={user.avatarUrl} alt="Your signed-in account profile" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xl font-semibold text-white">{user.displayName.slice(0,1).toUpperCase()}</div>}</div>
+            <div className="absolute inset-0 animate-[spin_5s_linear_infinite]"><div className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full border border-[#d4af37]/50 bg-black p-2 shadow-[0_0_18px_rgba(212,175,55,.2)]"><Satellite className="h-4 w-4 text-[#d4af37]" /></div></div>
+          </div>
           <h1 className="font-display text-3xl font-bold tracking-[0.16em] text-white">NOT3METQ</h1>
-          <p className="mt-2 text-sm text-zinc-400">Optional account protection · Two-step verification</p>
+          <p className="mt-2 text-sm text-zinc-400">Mandatory account authentication · Two-step verification</p>
         </header>
         <section className="rounded-3xl border border-white/10 bg-[#0b0b0f]/90 p-5 shadow-[0_30px_100px_rgba(0,0,0,0.65)] backdrop-blur-2xl sm:p-8">
           <div className="mb-7 flex items-center justify-between gap-3">
             <div><p className="text-xs uppercase tracking-[0.2em] text-zinc-500">Account security</p><h2 className="mt-1 text-xl font-semibold text-white">{step === 'email' || step === 'email-check' ? 'Verify your account email' : step === 'authenticator' ? 'Pair your authenticator' : step === 'recovery' || step === 'recovery-regenerate' ? 'Secure your recovery codes' : 'Protection enabled'}</h2></div>
-            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300">Optional</span>
+            <span className="rounded-full border border-[#d4af37]/30 px-3 py-1 text-xs text-[#d4af37]">Required</span>
           </div>
           {step === 'email' && <div className="space-y-5">
             <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"><Mail className="mb-3 h-6 w-6 text-zinc-200" /><p className="text-sm text-zinc-300">Confirm that you control the email address linked to this signed-in account.</p><p className="mt-2 break-all font-medium text-white">{user.email}</p></div>
@@ -101,12 +105,12 @@ export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
           </div>}
           {step === 'finish' && <div className="py-7 text-center">
             <div className="relative mx-auto mb-7 flex h-36 w-36 items-center justify-center"><div className="absolute inset-0 rounded-full border border-white/15 shadow-[0_0_55px_rgba(255,255,255,0.08)]" /><div className="absolute inset-3 rounded-full border border-white/10" /><div className="h-20 w-20 overflow-hidden rounded-full border border-white/20 bg-zinc-900">{user.avatarUrl ? <img src={user.avatarUrl} alt="Signed-in account avatar" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-3xl font-semibold">{user.displayName.slice(0,1).toUpperCase()}</div>}</div><div className="absolute inset-0 animate-[spin_5s_linear_infinite]"><div className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full border border-white/20 bg-[#111116] p-2 shadow-[0_0_20px_rgba(255,255,255,0.16)]"><Smartphone className="h-4 w-4 text-white" /></div></div></div>
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-300/20 bg-emerald-300/10"><Check className="h-6 w-6 text-emerald-300" /></div><h3 className="font-display text-2xl font-semibold text-white">Two-step verification enabled</h3><p className="mt-2 text-sm text-zinc-400">Your NOT3METQ account is now protected.</p><p className="mt-6 font-display text-lg font-bold tracking-[0.18em] text-white">NOT3METQ</p>
+            <div className="relative mx-auto mb-5 flex h-24 w-24 items-center justify-center"><div className="absolute inset-0 animate-pulse rounded-full border border-[#d4af37]/30 shadow-[0_0_30px_rgba(212,175,55,.14)]" /><LockKeyhole className="h-14 w-14 text-[#d4af37] animate-[unlock_1.4s_ease-in-out_forwards]" /><KeyRound className="absolute -right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-[#d4af37] animate-[key-turn_1.2s_ease-in-out_forwards]" /></div><div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full border border-[#d4af37]/30"><Check className="h-5 w-5 text-[#d4af37]" /></div><h3 className="font-display text-2xl font-semibold text-white">Account authenticated</h3><p className="mt-2 text-sm text-zinc-400">Your NOT3METQ account is authenticated and unlocked.</p><p className="mt-6 font-display text-lg font-bold tracking-[0.18em] text-white">NOT3METQ</p>
           </div>}
           {error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-zinc-300">{notice}</p>}
           <div className="mt-7 border-t border-white/[0.08] pt-5 text-xs leading-5 text-zinc-500"><p className="font-medium text-zinc-300">Setup guide</p><p>1. Verify your account email. 2. Scan the QR code or enter the manual key. 3. Enter a live code from the authenticator app. 4. Save your recovery codes and type OK.</p><p className="mt-3">Account: {user.email}</p></div>
-          {!status.enforcementActive && onSkip && <button type="button" onClick={onSkip} className="mt-4 w-full text-xs text-zinc-500 underline underline-offset-4 hover:text-white">Skip for now — continue to portal</button>}
+
         </section>
         <p className="mt-5 text-center text-xs text-zinc-600">NOT3METQ · Secure access · NOTQSHO</p>
       </div>

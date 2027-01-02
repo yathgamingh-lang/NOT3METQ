@@ -36,7 +36,7 @@ export function ParticleField() {
     };
     resize();
 
-    const palette = ['212, 175, 55', '245, 245, 247', '220, 38, 38'];
+    const palette = ['212, 175, 55'];
     const count = Math.min(36, Math.max(18, Math.floor((width * height) / 48000)));
     const particles: Particle[] = Array.from({ length: count }, (_, idx) => ({
       x: Math.random() * width,
@@ -45,7 +45,7 @@ export function ParticleField() {
       vy: -0.08 - Math.random() * 0.16,
       radius: 0.7 + Math.random() * 1.2,
       alpha: 0.1 + Math.random() * 0.28,
-      color: idx % 9 === 0 ? palette[2] : idx % 3 === 0 ? palette[0] : palette[1],
+      color: palette[0],
     }));
 
     const draw = () => {

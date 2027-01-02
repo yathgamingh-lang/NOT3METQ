@@ -1,0 +1,1 @@
+ALTER TABLE account_mfa ADD COLUMN IF NOT EXISTS reminder_until TIMESTAMP;

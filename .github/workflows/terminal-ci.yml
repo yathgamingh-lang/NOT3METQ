@@ -92,10 +92,18 @@ jobs:
         with:
           node-version: "24"
       - run: npm install
+      - name: Report npm dependency audit details
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log('npm audit summary:', JSON.stringify(a.metadata?.vulnerabilities ?? {})); console.log('Full advisory details:', JSON.stringify(a.vulnerabilities ?? {}, null, 2));"
+          npm ls drizzle-kit @esbuild-kit/core-utils @esbuild-kit/esm-loader esbuild --all || true
+      - name: Verify reviewed install-script policy
+        run: npm install-scripts ls
       - name: Check production migration runner syntax
         run: |
           node --check scripts/migrate-social-integrations.mjs
           node --check scripts/migrate-developer-api.mjs
+          node --check scripts/migrate-production.mjs
       - run: npm test
       - run: npm run lint
       - run: npm run build

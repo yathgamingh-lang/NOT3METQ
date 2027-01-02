@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Github, Loader2, ShieldCheck } from 'lucide-react';
 import {
   formatFirebaseAuthError,
   loginWithEmail,
   requestPasswordReset,
   signInWithGoogle,
+  signInWithGitHub,
   signUpWithEmail,
 } from '../lib/firebase.ts';
 import type { PortalRoute } from '../types/portal.ts';
@@ -25,6 +26,7 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
@@ -46,6 +48,12 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
     } finally {
       setGoogleLoading(false);
     }
+  };
+
+  const handleGitHubSignIn = async () => {
+    setError(null); setSuccess(null); setGithubLoading(true);
+    try { await signInWithGitHub(); } catch (err) { setError(formatFirebaseAuthError(err)); }
+    finally { setGithubLoading(false); }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -112,7 +120,7 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
         <div className="absolute inset-0 bg-gradient-to-t from-[#060608] via-[#060608]/55 to-[#060608]/45" />
 
         <div className="relative z-10 flex items-center justify-between px-12 pt-10">
-          <span className="font-display text-xl font-bold tracking-[0.14em] text-[#f5f5f7]">
+          <span className="brand-mark font-display text-xl font-bold tracking-[0.14em]">
             NOT3METQ
           </span>
           <span className="text-xs tracking-[0.16em] text-[#d4af37]/90">NOTQSHO</span>
@@ -244,6 +252,15 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
                   <span>or continue with email</span>
                   <span className="h-px flex-1 bg-white/[0.08]" />
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <button type="button" disabled={loading || googleLoading || githubLoading} onClick={handleGitHubSignIn} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-black px-3 text-sm font-medium text-white transition hover:border-[#d4af37] disabled:opacity-50">
+                    {githubLoading ? <Loader2 className="h-4 w-4 animate-spin text-[#d4af37]" /> : <Github className="h-4 w-4 text-[#d4af37]" />} GitHub
+                  </button>
+                  <div className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-black px-3 text-sm font-medium text-white/70" aria-label="Organization SSO coming soon">
+                    <span className="text-[#d4af37]">Organization SSO</span>
+                    <span className="rounded-md border border-[#d4af37]/30 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[#d4af37]">Coming Soon</span>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -349,7 +366,7 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
 
               <button
                 type="submit"
-                disabled={loading || googleLoading}
+                disabled={loading || googleLoading || githubLoading}
                 className="btn-gold-glow mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

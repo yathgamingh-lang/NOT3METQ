@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { generateTotpCode, verifyAuthenticatorCode } from './account-mfa.ts';
+import { generateTotpCode, verifyAuthenticatorCode, isMfaEnforcementActive } from './account-mfa.ts';
+import { afterEach, vi } from 'vitest';
+
+afterEach(() => { vi.useRealTimers(); });
 
 describe('NOT3METQ TOTP authenticator', () => {
   const rfcSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
@@ -16,5 +19,20 @@ describe('NOT3METQ TOTP authenticator', () => {
     expect(verifyAuthenticatorCode(rfcSecret, code, now)).toBe(true);
     expect(verifyAuthenticatorCode(rfcSecret, 'not-a-code', now)).toBe(false);
     expect(verifyAuthenticatorCode(rfcSecret, '000000', now)).toBe(false);
+  });
+});
+
+
+describe('NOT3METQ mandatory account authentication deadline', () => {
+  it('does not lock accounts before the 20 January 2027 IST deadline', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-20T18:29:59.000Z'));
+    expect(isMfaEnforcementActive()).toBe(false);
+  });
+
+  it('enforces account authentication from 20 January 2027 midnight IST', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-20T18:30:00.000Z'));
+    expect(isMfaEnforcementActive()).toBe(true);
   });
 });

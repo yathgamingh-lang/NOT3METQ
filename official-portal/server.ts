@@ -83,7 +83,18 @@ export function createApp() {
 
   app.use(express.json({ limit: '1mb' }));
 
-  app.get('/api/health', (_req, res) => {
+  app.get('/api/health', async (req, res) => {
+    // Vercel maps the nested readiness URL onto this known-good function route.
+    if (req.query['readiness'] === '1') {
+      try {
+        await checkDevicePairingStorage();
+        res.json({ status: 'ready', database: 'connected', devicePairing: 'ready' });
+      } catch (error) {
+        console.error('Readiness check failed:', error);
+        res.status(503).json({ status: 'not_ready', database: 'unavailable' });
+      }
+      return;
+    }
     res.json({
       status: 'ok',
       service: 'NOT3METQ Official Portal',
@@ -165,6 +176,17 @@ export function createApp() {
     }
   });
 
+
+  app.post('/api/security/mfa/remind', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { deferMfaReminder } = await import('./src/lib/account-mfa.ts');
+      const remindAt = await deferMfaReminder(req.dbUser!.uid);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ remindAt });
+    } catch (error) {
+      res.status(403).json({ error: error instanceof Error ? error.message : 'Reminder could not be scheduled.' });
+    }
+  });
 
   app.post('/api/security/mfa/logout', requireAuth, (_req, res) => {
     res.setHeader('Set-Cookie', 'not3metq_mfa=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
@@ -305,8 +327,8 @@ export function createApp() {
       const { authenticateDeveloperApiKey } = await import('./src/lib/developer-api-keys.ts');
       const key = await authenticateDeveloperApiKey(header.slice(7).trim());
       if (!key) { res.status(401).json({ error: 'Invalid or revoked NOT3METQ API key.' }); return null; }
-      const { isMfaComplete } = await import('./src/lib/account-mfa.ts');
-      if (!(await isMfaComplete(key.userUid))) { res.status(403).json({ error: 'The API key owner must complete mandatory NOT3METQ two-step verification.', code: 'MFA_REQUIRED' }); return null; }
+      const { isMfaComplete, isMfaEnforcementActive } = await import('./src/lib/account-mfa.ts');
+      if (isMfaEnforcementActive() && !(await isMfaComplete(key.userUid))) { res.status(403).json({ error: 'The API key owner must complete mandatory NOT3METQ two-step verification.', code: 'MFA_REQUIRED' }); return null; }
       if (key.rateLimited) { res.setHeader('Retry-After', '60'); res.status(429).json({ error: 'API key request limit exceeded. Limit: 60 requests per fixed 60-second window.' }); return null; }
       return key;
     } catch (error) {

@@ -197,6 +197,38 @@ describe('Authentication-protected Express API routes', () => {
     expect(body.status).toBe('ok');
   });
 
+  it('serves the database readiness probe through the health route', async () => {
+    const res = await fetch(`${baseUrl}/api/health?readiness=1`);
+    expect([200, 503]).toContain(res.status);
+    const body = (await res.json()) as { status: string; database?: string };
+    expect(['ready', 'not_ready']).toContain(body.status);
+    if (res.status === 503) expect(body.database).toBe('unavailable');
+  });
+
+  it('keeps MFA and Developer API actions behind Firebase authentication', async () => {
+    const protectedRequests: Array<[string, RequestInit]> = [
+      ['/api/security/mfa/email-code', { method: 'POST' }],
+      ['/api/security/mfa/remind', { method: 'POST' }],
+      ['/api/security/mfa/verify-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: '000000' }) }],
+      ['/api/security/mfa/authenticator/start', { method: 'POST' }],
+      ['/api/security/mfa/authenticator/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: '000000' }) }],
+      ['/api/security/mfa/login/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: '000000' }) }],
+      ['/api/developer/keys', { method: 'GET' }],
+      ['/api/developer/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'test', scopes: [] }) }],
+    ];
+    for (const [path, init] of protectedRequests) {
+      const res = await fetch(`${baseUrl}${path}`, init);
+      expect(res.status, path).toBe(401);
+    }
+  });
+
+  it('requires a bearer API key on public developer gateway endpoints', async () => {
+    for (const path of ['/v1/me', '/v1/github/profile', '/v1/youtube/channel']) {
+      const res = await fetch(`${baseUrl}${path}`);
+      expect(res.status, path).toBe(401);
+    }
+  });
+
   it('blocks unauthenticated access to account and integration status', async () => {
     const res = await fetch(`${baseUrl}/api/me`);
     expect(res.status).toBe(401);

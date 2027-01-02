@@ -2,6 +2,7 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  GithubAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -15,9 +16,13 @@ import firebaseConfig from '../../firebase-applet-config.json';
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
-
+export const githubAuthProvider = new GithubAuthProvider();
+githubAuthProvider.addScope('user:email');
 export const signInWithGoogle = (): Promise<UserCredential> =>
   signInWithPopup(auth, googleAuthProvider);
+
+export const signInWithGitHub = (): Promise<UserCredential> =>
+  signInWithPopup(auth, githubAuthProvider);
 
 export const loginWithEmail = (email: string, password: string): Promise<UserCredential> =>
   signInWithEmailAndPassword(auth, email.trim(), password);
