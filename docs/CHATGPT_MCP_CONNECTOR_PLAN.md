@@ -1,6 +1,6 @@
 # NOT3METQ ChatGPT Connector — implementation plan
 
-Status: Stage 1 implementation committed on `feature/chatgpt-mcp-connector` and proposed in draft PR #12. The read-only MCP endpoint is implemented in code but is not deployed or verified in a preview environment. OAuth 2.1 + PKCE and the separate ChatGPT consent UI remain outstanding.
+Status: Stage 1 implementation committed on `feature/chatgpt-mcp-connector` and proposed in draft PR #12. The read-only MCP endpoint is implemented in code but is not deployed or verified in a preview environment. OAuth 2.1 + PKCE protocol handling and the separate ChatGPT consent UI remain outstanding. Database and cryptographic foundations have now been added on the branch; they are not applied to any database.
 
 ## Product contract
 
@@ -48,8 +48,10 @@ Publishing a public MCP server does not guarantee that every ChatGPT plan can ad
 - Added Developer API UI controls, Vercel rewrite, docs, and a scope validation test.
 - Draft PR: https://github.com/yathgamingh-lang/NOT3METQ/pull/12
 
-### Stage 2 — still required before ChatGPT OAuth linking
-- Implement OAuth 2.1 Authorization Code + PKCE, client registration/metadata, one-time authorization codes, exact redirect URI validation, state binding, token hashing, expiry, refresh/revocation, and replay protection.
+### Stage 2 — foundations committed; protocol implementation still required
+- Added idempotent migration `0006_chatgpt_oauth.sql` for OAuth clients, one-time authorization codes, and revocable access-token hashes. It is included in the opt-in developer API migration runner only; it is not in the automatic production build migration list and has not been run against any database.
+- Added Drizzle models and tested source for high-entropy secrets, SHA-256 hashing, PKCE S256 verifier/challenge validation, constant-time string comparison, and strict read-only scope parsing. Tests have been authored but not executed.
+- Still implement OAuth 2.1 Authorization Code + PKCE endpoints, client registration/metadata, exact redirect URI validation, state binding, token exchange, expiry/revocation, and replay protection.
 - Add a consent screen after existing Google sign-in and MFA; the user must see the ChatGPT client identity and exact scopes before approval.
 - Add Connected Apps management and revoke controls.
 - Run tests, typecheck, and production build; verify the Vercel preview and MCP protocol interoperability before merge/deployment.
