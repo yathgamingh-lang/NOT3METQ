@@ -1,6 +1,8 @@
 import type { ApiScope } from './developer-api-keys.ts';
 
 const VALID_SCOPES = new Set<ApiScope>([
+  'not3metq.profile.read',
+  'not3metq.integrations.read',
   'google.profile.read',
   'github.profile.read',
   'youtube.channel.read',
