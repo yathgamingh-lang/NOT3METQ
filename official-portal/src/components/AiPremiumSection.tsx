@@ -20,6 +20,7 @@ import {
   submitProofImageApi,
 } from '../lib/api.ts';
 import type { PortalRoute, PremiumState } from '../types/portal.ts';
+import premiumEmblemImage from '../assets/images/ai_premium_emblem_1798550961850.jpg';
 
 interface AiPremiumSectionProps {
   premium: PremiumState;
@@ -28,7 +29,7 @@ interface AiPremiumSectionProps {
 }
 
 const YOUTUBE_URL = 'https://youtube.com/@NOWEMPIREOFF';
-const PREMIUM_IMG = '/src/assets/images/ai_premium_emblem_1798550961850.jpg';
+const PREMIUM_IMG = premiumEmblemImage;
 const MAX_CLIENT_BYTES = 5 * 1024 * 1024;
 
 export function AiPremiumSection({
