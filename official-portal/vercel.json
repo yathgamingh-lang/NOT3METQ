@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/mcp",
+      "destination": "/api/me?__not3_path=/mcp"
+    },
+    {
       "source": "/api/health/ready",
       "destination": "/api/health?readiness=1"
     },
