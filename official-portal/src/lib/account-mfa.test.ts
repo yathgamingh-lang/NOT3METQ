@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateTotpCode, verifyAuthenticatorCode, isMfaEnforcementActive } from './account-mfa.ts';
+import { generateTotpCode, verifyAuthenticatorCode, isMfaEnforcementActive, describeResendEmailFailure } from './account-mfa.ts';
 import { afterEach, vi } from 'vitest';
 
 afterEach(() => { vi.useRealTimers(); });
@@ -34,5 +34,20 @@ describe('NOT3METQ mandatory account authentication deadline', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2027-01-20T18:30:00.000Z'));
     expect(isMfaEnforcementActive()).toBe(true);
+  });
+});
+
+describe('Resend email delivery diagnostics', () => {
+  it('identifies an invalid API key without exposing provider secrets', () => {
+    expect(describeResendEmailFailure(401)).toContain('RESEND_API_KEY');
+  });
+
+  it('identifies an unverified sender domain', () => {
+    expect(describeResendEmailFailure(403, 'The domain is not verified')).toContain('Verify the sender domain');
+  });
+
+  it('handles rate limits and temporary provider outages', () => {
+    expect(describeResendEmailFailure(429)).toContain('rate limit');
+    expect(describeResendEmailFailure(503)).toContain('temporarily unavailable');
   });
 });
