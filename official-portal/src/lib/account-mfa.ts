@@ -115,7 +115,10 @@ export async function confirmAuthenticatorSetup(uid: string, code: string) {
   return recoveryCodes;
 }
 export async function acknowledgeRecoveryCodes(uid: string) {
-  await db.execute(sql`UPDATE account_mfa SET recovery_acknowledged_at = NOW(), updated_at = NOW() WHERE user_uid = ${uid} AND enabled_at IS NOT NULL AND recovery_hashes IS NOT NULL`);
+  // This is a one-time enrollment acknowledgement, not an MFA login bypass.
+  // Once acknowledged, subsequent access must pass the authenticator/recovery challenge.
+  const result = await db.execute(sql`UPDATE account_mfa SET recovery_acknowledged_at = NOW(), updated_at = NOW() WHERE user_uid = ${uid} AND enabled_at IS NOT NULL AND recovery_hashes IS NOT NULL AND recovery_acknowledged_at IS NULL RETURNING user_uid`);
+  if (!result.rows.length) return false;
   return (await getMfaStatus(uid)).complete;
 }
 export async function verifyMfaLoginCode(uid: string, code: string) {
