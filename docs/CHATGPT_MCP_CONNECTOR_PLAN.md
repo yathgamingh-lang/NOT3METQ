@@ -1,6 +1,6 @@
 # NOT3METQ ChatGPT Connector — implementation plan
 
-Status: Stage 1 implementation committed on `feature/chatgpt-mcp-connector` and proposed in draft PR #12. The read-only MCP endpoint is implemented in code but is not deployed or verified in a preview environment. OAuth 2.1 + PKCE protocol handling and the separate ChatGPT consent UI remain outstanding. Database and cryptographic foundations have now been added on the branch; they are not applied to any database.
+Status: Stage 1 and the first OAuth 2.1 + PKCE implementation are committed on `feature/chatgpt-mcp-connector` and proposed in draft PR #12. The OAuth protocol endpoints, explicit consent screen, MCP OAuth bearer support, and Connected Apps revoke controls are implemented in source. CI is running; preview interoperability and production readiness are not yet verified. The opt-in OAuth migration has not been applied to production.
 
 ## Product contract
 
@@ -48,10 +48,10 @@ Publishing a public MCP server does not guarantee that every ChatGPT plan can ad
 - Added Developer API UI controls, Vercel rewrite, docs, and a scope validation test.
 - Draft PR: https://github.com/yathgamingh-lang/NOT3METQ/pull/12
 
-### Stage 2 — foundations committed; protocol implementation still required
-- Added idempotent migration `0006_chatgpt_oauth.sql` for OAuth clients, one-time authorization codes, and revocable access-token hashes. It is included in the opt-in developer API migration runner only; it is not in the automatic production build migration list and has not been run against any database.
-- Added Drizzle models and tested source for high-entropy secrets, SHA-256 hashing, PKCE S256 verifier/challenge validation, constant-time string comparison, and strict read-only scope parsing. Tests have been authored but not executed.
-- Still implement OAuth 2.1 Authorization Code + PKCE endpoints, client registration/metadata, exact redirect URI validation, state binding, token exchange, expiry/revocation, and replay protection.
-- Add a consent screen after existing Google sign-in and MFA; the user must see the ChatGPT client identity and exact scopes before approval.
-- Add Connected Apps management and revoke controls.
-- Run tests, typecheck, and production build; verify the Vercel preview and MCP protocol interoperability before merge/deployment.
+### Stage 2 — OAuth protocol and consent implementation (committed; verification pending)
+- Added OAuth authorization-server and protected-resource metadata, dynamic public-client registration, and OAuth route rewrites.
+- Added Authorization Code + PKCE S256, exact registered redirect URI checks, short-lived one-time authorization codes, conditional replay protection, and one-hour access tokens stored as SHA-256 hashes.
+- Added a NOT3METQ consent screen after the existing Firebase sign-in and MFA flow. The screen identifies the registered client and lists the requested read scopes before approval or denial.
+- Added OAuth bearer-token authentication to `/mcp`, token revocation, and an account-owned Connected Apps view with disconnect controls.
+- Added opt-in migration `0007_chatgpt_oauth.sql`; it is included in the developer API migration runner but has not been applied to production.
+- CI and preview checks must pass; add/complete automated OAuth endpoint/security tests and verify discovery, registration, consent, token exchange, revocation, and MCP interoperability before merge/deployment.
