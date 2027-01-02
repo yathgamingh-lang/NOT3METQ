@@ -67,6 +67,20 @@ export async function getMfaStatus(uid: string) {
     complete: Boolean(row?.['email_verified_at'] && row?.['enabled_at'] && row?.['recovery_acknowledged_at']),
   };
 }
+export function describeResendEmailFailure(status: number, providerMessage = ''): string {
+  const message = providerMessage.toLowerCase();
+  if (status === 401) return 'Email provider rejected the Resend API key. Update RESEND_API_KEY in Vercel Production with a valid Resend API key, then redeploy.';
+  if ((status === 403 || status === 422) && /domain|sender|from address|verified|verification/.test(message)) {
+    return 'Resend rejected the sender address. Verify the sender domain in Resend, then set SECURITY_EMAIL_FROM to an address on that verified domain in Vercel Production.';
+  }
+  if (status === 403 || status === 422) {
+    return 'Resend rejected the email configuration. Check the sender address and recipient restrictions in your Resend account.';
+  }
+  if (status === 429) return 'Resend rate limit reached. Wait a little before requesting another verification email.';
+  if (status >= 500) return 'Resend email service is temporarily unavailable. Please try again later.';
+  return 'Resend rejected the verification email request. Check the Resend API key and verified sender configuration.';
+}
+
 export async function sendMfaEmailCode(uid: string, email: string) {
   const current = await rowFor(uid);
   if (current?.['enabled_at']) throw new Error('Authenticator is already enabled. Use an authenticator or recovery code to sign in.');
@@ -76,12 +90,26 @@ export async function sendMfaEmailCode(uid: string, email: string) {
   const from = process.env['SECURITY_EMAIL_FROM']?.trim();
   if (!apiKey || !from) throw new Error('Email verification delivery is not configured yet. Set RESEND_API_KEY and SECURITY_EMAIL_FROM in Vercel.');
   const code = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, '0');
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [email], subject: 'Your NOT3METQ security verification code', text: `Your NOT3METQ verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.` }),
-  });
-  if (!response.ok) throw new Error('Could not send the account verification email. Check the email provider configuration.');
+  let response: Response;
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [email], subject: 'Your NOT3METQ security verification code', text: `Your NOT3METQ verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.` }),
+    });
+  } catch {
+    throw new Error('Could not reach the Resend email service. Check the deployment network and try again.');
+  }
+  if (!response.ok) {
+    const providerError = await response.json().catch(() => null) as { message?: unknown; name?: unknown } | null;
+    const providerMessage = typeof providerError?.message === 'string' ? providerError.message : '';
+    console.error('[MFA email] Resend request rejected', {
+      status: response.status,
+      providerError: typeof providerError?.name === 'string' ? providerError.name : 'unknown',
+      reason: describeResendEmailFailure(response.status, providerMessage),
+    });
+    throw new Error(describeResendEmailFailure(response.status, providerMessage));
+  }
   await db.execute(sql`INSERT INTO account_mfa (user_uid, email_code_hash, email_code_expires_at, email_code_attempts, email_last_sent_at, updated_at) VALUES (${uid}, ${digest(uid + ':' + code)}, NOW() + INTERVAL '10 minutes', 0, NOW(), NOW()) ON CONFLICT (user_uid) DO UPDATE SET email_code_hash = EXCLUDED.email_code_hash, email_code_expires_at = EXCLUDED.email_code_expires_at, email_code_attempts = 0, email_last_sent_at = NOW(), email_verified_at = NULL, pending_secret_ciphertext = NULL, totp_secret_ciphertext = NULL, enabled_at = NULL, recovery_hashes = NULL, recovery_acknowledged_at = NULL, updated_at = NOW()`);
 }
 export async function verifyMfaEmailCode(uid: string, code: string) {
