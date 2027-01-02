@@ -33,7 +33,7 @@ export function safeEqualText(left: string, right: string): boolean {
 }
 
 export function parseOAuthScopes(input: string): OAuthScope[] | null {
-  const values = [...new Set(input.split(/\\s+/).filter(Boolean))];
+  const values = [...new Set(input.split(/\s+/).filter(Boolean))];
   if (values.length === 0 || values.some((value) => !OAUTH_SCOPES.includes(value as OAuthScope))) {
     return null;
   }
