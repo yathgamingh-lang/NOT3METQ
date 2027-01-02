@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { sql } from 'drizzle-orm';
+import nodemailer from 'nodemailer';
 import { db } from '../db/index.ts';
 import { decryptIntegrationToken, encryptIntegrationToken } from './integration-token-crypto.ts';
 
@@ -72,32 +73,43 @@ export async function sendMfaEmailCode(uid: string, email: string) {
   if (current?.['enabled_at']) throw new Error('Authenticator is already enabled. Use an authenticator or recovery code to sign in.');
   const lastSent = current?.['email_last_sent_at'];
   if (lastSent && Date.now() - new Date(String(lastSent)).getTime() < 60_000) throw new Error('Please wait one minute before requesting another email code.');
-  const apiKey = process.env['RESEND_API_KEY']?.trim();
+  const host = process.env['SMTP_HOST']?.trim();
+  const port = Number(process.env['SMTP_PORT']?.trim() || 587);
+  const user = process.env['SMTP_USER']?.trim();
+  const pass = process.env['SMTP_PASS'];
   const from = process.env['SECURITY_EMAIL_FROM']?.trim();
-  if (!apiKey || !from) throw new Error('Email verification delivery is not configured yet. Set RESEND_API_KEY and SECURITY_EMAIL_FROM in Vercel.');
+  const secureSetting = process.env['SMTP_SECURE']?.trim().toLowerCase();
+  const secure = secureSetting ? secureSetting === 'true' : port === 465;
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535 || !user || !pass || !from) {
+    throw new Error('SMTP email delivery is not configured. Check SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SECURITY_EMAIL_FROM in Vercel.');
+  }
   const code = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, '0');
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [email], subject: 'Your NOT3METQ security verification code', text: `Your NOT3METQ verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.` }),
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: { user, pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
   });
-  if (!response.ok) {
-    let providerMessage = '';
-    let providerCode = '';
-    try {
-      const payload = await response.json() as { message?: unknown; name?: unknown };
-      if (typeof payload.message === 'string') providerMessage = payload.message.slice(0, 240);
-      if (typeof payload.name === 'string') providerCode = payload.name.slice(0, 80);
-    } catch {
-      // Do not expose response bodies or credentials in client errors.
-    }
-    console.error('[MFA email] Resend rejected request', {
-      status: response.status,
-      providerCode: providerCode || undefined,
-      providerMessage: providerMessage || undefined,
+  try {
+    await transporter.sendMail({
+      from,
+      to: email,
+      subject: 'Your NOT3METQ security verification code',
+      text: `Your NOT3METQ verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.`,
     });
-    const safeReason = providerMessage || providerCode || 'Email provider rejected the request';
-    throw new Error(`Email provider error (${response.status}): ${safeReason}`);
+  } catch (error) {
+    const mailError = error as { code?: unknown; responseCode?: unknown; command?: unknown };
+    console.error('[MFA email] SMTP delivery failed', {
+      code: typeof mailError.code === 'string' ? mailError.code.slice(0, 60) : undefined,
+      responseCode: typeof mailError.responseCode === 'number' ? mailError.responseCode : undefined,
+      command: typeof mailError.command === 'string' ? mailError.command.slice(0, 40) : undefined,
+    });
+    throw new Error('SMTP email delivery failed. Check the SMTP host, port, sender address and app-password settings.');
+  } finally {
+    transporter.close();
   }
   await db.execute(sql`INSERT INTO account_mfa (user_uid, email_code_hash, email_code_expires_at, email_code_attempts, email_last_sent_at, updated_at) VALUES (${uid}, ${digest(uid + ':' + code)}, NOW() + INTERVAL '10 minutes', 0, NOW(), NOW()) ON CONFLICT (user_uid) DO UPDATE SET email_code_hash = EXCLUDED.email_code_hash, email_code_expires_at = EXCLUDED.email_code_expires_at, email_code_attempts = 0, email_last_sent_at = NOW(), email_verified_at = NULL, pending_secret_ciphertext = NULL, totp_secret_ciphertext = NULL, enabled_at = NULL, recovery_hashes = NULL, recovery_acknowledged_at = NULL, updated_at = NOW()`);
 }
