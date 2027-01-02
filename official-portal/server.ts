@@ -1,3 +1,4 @@
+import { oauthMetadata, protectedResourceMetadata, registerOAuthClient, beginOAuthAuthorization, approveOAuthAuthorization, denyOAuthAuthorization, exchangeOAuthToken, revokeOAuthToken } from './src/lib/oauth-server.ts';
 import dotenv from 'dotenv';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import multer from 'multer';
@@ -82,6 +83,16 @@ export function createApp() {
   });
 
   app.use(express.json({ limit: '1mb' }));
+
+  // OAuth 2.1 / PKCE endpoints. The consent POST is protected by the existing auth + MFA middleware.
+  app.get('/.well-known/oauth-authorization-server', (_req, res) => res.setHeader('Cache-Control', 'public, max-age=300').json(oauthMetadata()));
+  app.get('/.well-known/oauth-protected-resource', (_req, res) => res.setHeader('Cache-Control', 'public, max-age=300').json(protectedResourceMetadata()));
+  app.post('/api/oauth/register', registerOAuthClient);
+  app.get('/oauth/authorize', beginOAuthAuthorization);
+  app.post('/api/oauth/approve', requireAuth, approveOAuthAuthorization);
+  app.post('/api/oauth/deny', denyOAuthAuthorization);
+  app.post('/api/oauth/token', exchangeOAuthToken);
+  app.post('/api/oauth/revoke', revokeOAuthToken);
 
   // Remote MCP endpoint. Authentication is a per-user NOT3METQ developer key;
   // handlers expose only the read scopes explicitly granted to that key.
