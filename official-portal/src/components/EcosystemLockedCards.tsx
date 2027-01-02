@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Lock, TerminalSquare, Copy, Check } from 'lucide-react';
 import type { PortalDisplaySettings } from '../types/portal.ts';
+import onekeyVaultImage from '../assets/images/onekey_vault_module_1798550962204.jpg';
+import terminalObsidianImage from '../assets/images/terminal_obsidian_module_1798550961377.jpg';
 
 interface EcosystemLockedCardsProps {
   settings: PortalDisplaySettings;
 }
 
-const ONEKEY_IMG = '/src/assets/images/onekey_vault_module_1798550962204.jpg';
-const TERMINAL_IMG = '/src/assets/images/terminal_obsidian_module_1798550961377.jpg';
+const ONEKEY_IMG = onekeyVaultImage;
+const TERMINAL_IMG = terminalObsidianImage;
 
 export function EcosystemLockedCards({ settings }: EcosystemLockedCardsProps) {
   const [onekeyImgError, setOnekeyImgError] = useState(false);
