@@ -1,6 +1,6 @@
 # NOT3METQ ChatGPT Connector — implementation plan
 
-Status: design baseline only. This document does not claim that an MCP endpoint is deployed or connectable yet.
+Status: Stage 1 implementation committed on `feature/chatgpt-mcp-connector` and proposed in draft PR #12. The read-only MCP endpoint is implemented in code but is not deployed or verified in a preview environment. OAuth 2.1 + PKCE and the separate ChatGPT consent UI remain outstanding.
 
 ## Product contract
 
@@ -37,3 +37,19 @@ Start with tools that expose only the connected user's own non-sensitive account
 ## ChatGPT availability caveat
 
 Publishing a public MCP server does not guarantee that every ChatGPT plan can add arbitrary custom servers. Availability depends on OpenAI's current plan, workspace, and app-directory policies. The server should be independently usable by compatible MCP clients, and a ChatGPT directory submission is a separate review step.
+
+
+## Delivery status
+
+### Stage 1 — scoped read-only MCP endpoint (implemented on branch; validation pending)
+- Added `/mcp` JSON-RPC endpoint with `initialize`, `ping`, `tools/list`, and `tools/call`.
+- Added two key scopes: `not3metq.profile.read` and `not3metq.integrations.read`.
+- Added `account_overview` and `integration_connections` tools, both restricted to the key owner's own account.
+- Added Developer API UI controls, Vercel rewrite, docs, and a scope validation test.
+- Draft PR: https://github.com/yathgamingh-lang/NOT3METQ/pull/12
+
+### Stage 2 — still required before ChatGPT OAuth linking
+- Implement OAuth 2.1 Authorization Code + PKCE, client registration/metadata, one-time authorization codes, exact redirect URI validation, state binding, token hashing, expiry, refresh/revocation, and replay protection.
+- Add a consent screen after existing Google sign-in and MFA; the user must see the ChatGPT client identity and exact scopes before approval.
+- Add Connected Apps management and revoke controls.
+- Run tests, typecheck, and production build; verify the Vercel preview and MCP protocol interoperability before merge/deployment.
