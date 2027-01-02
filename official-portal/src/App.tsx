@@ -19,7 +19,7 @@ const PairDevice = lazy(() => import('./components/PairDevice.tsx').then((m) => 
 const DeveloperApiSection = lazy(() => import('./components/DeveloperApiSection.tsx').then((m) => ({ default: m.DeveloperApiSection })));
 const SecuritySetup = lazy(() => import('./components/SecuritySetup.tsx').then((m) => ({ default: m.SecuritySetup })));
 const SecurityLoginChallenge = lazy(() => import('./components/SecurityLoginChallenge.tsx').then((m) => ({ default: m.SecurityLoginChallenge })));
-const OAuthConsent = lazy(() => import('./components/OAuthConsent.tsx').then((m) => ({ default: m.OAuthConsent })));
+import { OAuthConsent } from './components/OAuthConsent.tsx';
 
 
 
