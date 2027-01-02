@@ -16,7 +16,9 @@ interface AuthScreenProps {
   onNavigateLegal: (route: Extract<PortalRoute, 'privacy' | 'terms'>) => void;
 }
 
-const HERO_IMAGE_URL = '/src/assets/images/hero_not3metq_portal_1798550957871.jpg';
+import heroPortalImage from '../assets/images/hero_not3metq_portal_1798550957871.jpg';
+
+const HERO_IMAGE_URL = heroPortalImage;
 
 export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>('login');
@@ -27,6 +29,7 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
+  const [githubLinkPending, setGithubLinkPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
@@ -43,6 +46,10 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
     setGoogleLoading(true);
     try {
       await signInWithGoogle();
+      if (githubLinkPending) {
+        setGithubLinkPending(false);
+        setSuccess('GitHub has been linked to your existing NOT3METQ account.');
+      }
     } catch (err) {
       setError(formatFirebaseAuthError(err));
     } finally {
@@ -52,7 +59,11 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
 
   const handleGitHubSignIn = async () => {
     setError(null); setSuccess(null); setGithubLoading(true);
-    try { await signInWithGitHub(); } catch (err) { setError(formatFirebaseAuthError(err)); }
+    try { await signInWithGitHub(); } catch (err) {
+      const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code: unknown }).code) : '';
+      if (code === 'auth/account-exists-with-different-credential') setGithubLinkPending(true);
+      setError(formatFirebaseAuthError(err));
+    }
     finally { setGithubLoading(false); }
   };
 
@@ -91,6 +102,10 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
           return;
         }
         await loginWithEmail(email, password);
+        if (githubLinkPending) {
+          setGithubLinkPending(false);
+          setSuccess('GitHub has been linked to your existing NOT3METQ account.');
+        }
       }
     } catch (err) {
       setError(formatFirebaseAuthError(err));
@@ -264,6 +279,11 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
               </div>
             )}
 
+            {githubLinkPending && (
+              <div role="status" className="mb-4 rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-4 py-3 text-xs leading-relaxed text-[#fef3c7]">
+                GitHub account detected. Sign in with the account's original Google provider, or enter its existing email and password below. We will link GitHub after that sign-in succeeds.
+              </div>
+            )}
             {error && (
               <div
                 role="alert"
