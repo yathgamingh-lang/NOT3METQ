@@ -396,6 +396,9 @@ export async function replyYouTubeCommentApi(parentId: string, textOriginal: str
 export async function fetchMfaStatusApi(): Promise<import('../types/portal.ts').MfaStatus> {
   return parseJsonOrThrow(await authFetch('/api/security/mfa/status'));
 }
+export async function remindMfaLaterApi(): Promise<{ remindAt: string }> {
+  return parseJsonOrThrow(await authFetch('/api/security/mfa/remind', { method: 'POST' }));
+}
 export async function sendMfaEmailCodeApi(): Promise<void> {
   await parseJsonOrThrow(await authFetch('/api/security/mfa/email-code', { method: 'POST' }));
 }

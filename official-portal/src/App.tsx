@@ -2,7 +2,7 @@ import { lazy, useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { Loader2, Megaphone } from 'lucide-react';
 import { auth, logOut } from './lib/firebase.ts';
-import { fetchLatestRelease, fetchMe } from './lib/api.ts';
+import { fetchLatestRelease, fetchMe, remindMfaLaterApi } from './lib/api.ts';
 import { ParticleField } from './components/ParticleField.tsx';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { PortalShell } from './components/PortalShell.tsx';
@@ -88,6 +88,9 @@ export default function App() {
   const [meLoading, setMeLoading] = useState(false);
   const [meError, setMeError] = useState<string | null>(null);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [reminderVisible, setReminderVisible] = useState(true);
+  const [reminderBusy, setReminderBusy] = useState(false);
+  const [reminderError, setReminderError] = useState('');
 
   const [release, setRelease] = useState<GitHubReleaseInfo | null>(null);
   const [releaseSettings, setReleaseSettings] = useState<PortalDisplaySettings>(DEFAULT_SETTINGS);
@@ -157,6 +160,27 @@ export default function App() {
       void loadRelease(false);
     }
   }, [firebaseUser, loadMe, loadRelease]);
+
+  useEffect(() => {
+    const remindAt = meData?.mfa?.remindAt;
+    if (!remindAt) { setReminderVisible(true); return; }
+    const delay = Date.parse(remindAt) - Date.now();
+    if (delay <= 0) { setReminderVisible(true); return; }
+    setReminderVisible(false);
+    const timer = window.setTimeout(() => setReminderVisible(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [meData?.mfa?.remindAt]);
+
+  const handleRemindTomorrow = async () => {
+    setReminderBusy(true); setReminderError('');
+    try {
+      const result = await remindMfaLaterApi();
+      setMeData((current) => current ? { ...current, mfa: { ...current.mfa, remindAt: result.remindAt } } : current);
+      setReminderVisible(false);
+    } catch (error) {
+      setReminderError(error instanceof Error ? error.message : 'Could not schedule reminder.');
+    } finally { setReminderBusy(false); }
+  };
 
   const handleSignOut = async () => {
     try { await clearMfaSessionApi(); } catch { /* local sign-out must still proceed */ }
@@ -435,10 +459,23 @@ export default function App() {
         unreadNotifications={unreadCount}
         onSignOut={handleSignOut}
       >
-        {!meData.mfa.complete && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4">
-            <div><p className="text-sm font-semibold text-white">Protect your NOT3METQ account</p><p className="mt-1 text-xs text-zinc-400">Add an optional extra layer of sign-in protection to your account.</p></div>
-            <button type="button" onClick={() => setSecurityOpen(true)} className="min-h-10 rounded-xl bg-white px-4 text-xs font-semibold text-black">Set up authenticator</button>
+        {!meData.mfa.complete && reminderVisible && (
+          <div className="mb-6 rounded-2xl border border-[#d4af37]/40 bg-black px-5 py-5 shadow-[0_0_28px_rgba(212,175,55,0.08)]">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold tracking-[0.18em] text-[#d4af37]">NOT3METQ SECURITY · ACTION REQUIRED</p>
+                <h2 className="mt-2 font-display text-xl font-semibold text-white">Authenticate your account</h2>
+                <p className="mt-2 text-sm leading-6 text-white/75">Complete email verification and authenticator setup by 20 January 2027. If you do not authenticate by the deadline, your account will be locked until you complete authentication.</p>
+                <p className="mt-2 text-xs text-[#d4af37]">“Remind me 1 day later” is available only through 16 January 2027.</p>
+                {reminderError && <p role="alert" className="mt-2 text-xs text-white">{reminderError}</p>}
+              </div>
+              <div className="flex w-full flex-col gap-2 sm:w-auto">
+                <button type="button" onClick={() => setSecurityOpen(true)} className="min-h-11 rounded-xl bg-[#d4af37] px-5 text-sm font-bold text-black hover:brightness-110">Authenticate</button>
+                {Date.now() < Date.parse('2027-01-16T18:30:00.000Z') && (
+                  <button type="button" disabled={reminderBusy} onClick={() => void handleRemindTomorrow()} className="min-h-11 rounded-xl border border-[#d4af37]/40 px-5 text-sm font-medium text-white disabled:opacity-50">{reminderBusy ? 'Scheduling…' : 'Remind me 1 day later'}</button>
+                )}
+              </div>
+            </div>
           </div>
         )}
         {renderContent()}

@@ -5,6 +5,8 @@ import { decryptIntegrationToken, encryptIntegrationToken } from './integration-
 
 const ISSUER = 'NOT3METQ';
 const SECRET = () => process.env['INTEGRATION_STATE_SECRET']?.trim() || '';
+const AUTHENTICATION_DEADLINE = Date.parse('2027-01-20T18:30:00.000Z'); // 20 Jan, 23:59:59 IST
+const REMINDER_CUTOFF = Date.parse('2027-01-16T18:30:00.000Z'); // 16 Jan, 23:59:59 IST
 
 function digest(value: string): string {
   const secret = SECRET();
@@ -49,7 +51,7 @@ export function verifyAuthenticatorCode(secret: string, code: string, at = Date.
   });
 }
 async function rowFor(uid: string) {
-  const result = await db.execute(sql`SELECT user_uid, email_code_hash, email_code_expires_at, email_code_attempts, email_last_sent_at, email_verified_at, pending_secret_ciphertext, totp_secret_ciphertext, enabled_at, recovery_hashes, recovery_acknowledged_at FROM account_mfa WHERE user_uid = ${uid} LIMIT 1`);
+  const result = await db.execute(sql`SELECT user_uid, email_code_hash, email_code_expires_at, email_code_attempts, email_last_sent_at, email_verified_at, pending_secret_ciphertext, totp_secret_ciphertext, enabled_at, recovery_hashes, recovery_acknowledged_at, reminder_until FROM account_mfa WHERE user_uid = ${uid} LIMIT 1`);
   return result.rows[0] as Record<string, unknown> | undefined;
 }
 export async function getMfaStatus(uid: string) {
@@ -58,9 +60,10 @@ export async function getMfaStatus(uid: string) {
     emailVerified: Boolean(row?.['email_verified_at']),
     authenticatorEnabled: Boolean(row?.['enabled_at']),
     recoveryAcknowledged: Boolean(row?.['recovery_acknowledged_at']),
-    required: false,
-    enforcementActive: false,
-    deadline: '',
+    required: true,
+    enforcementActive: Date.now() >= AUTHENTICATION_DEADLINE,
+    deadline: new Date(AUTHENTICATION_DEADLINE).toISOString(),
+    remindAt: row?.['reminder_until'] ? new Date(String(row['reminder_until'])).toISOString() : null,
     complete: Boolean(row?.['email_verified_at'] && row?.['enabled_at'] && row?.['recovery_acknowledged_at']),
   };
 }
@@ -164,6 +167,13 @@ export function verifyMfaSession(uid: string, token: string | undefined): boolea
   } catch { return false; }
 }
 
+export async function deferMfaReminder(uid: string): Promise<string> {
+  if (Date.now() > REMINDER_CUTOFF) throw new Error('The reminder option is no longer available. Authenticate your account to continue.');
+  const remindAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await db.execute(sql`INSERT INTO account_mfa (user_uid, reminder_until, updated_at) VALUES (${uid}, ${remindAt}, NOW()) ON CONFLICT (user_uid) DO UPDATE SET reminder_until = EXCLUDED.reminder_until, updated_at = NOW() WHERE account_mfa.enabled_at IS NULL`);
+  return remindAt.toISOString();
+}
+
 export function isMfaEnforcementActive(): boolean {
-  return false;
+  return Date.now() >= AUTHENTICATION_DEADLINE;
 }
