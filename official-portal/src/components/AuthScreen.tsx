@@ -9,14 +9,13 @@ import {
   signUpWithEmail,
 } from '../lib/firebase.ts';
 import type { PortalRoute } from '../types/portal.ts';
+import heroPortalImage from '../assets/images/hero_not3metq_portal_1798550957871.jpg';
 
 type AuthMode = 'login' | 'signup' | 'reset';
 
 interface AuthScreenProps {
   onNavigateLegal: (route: Extract<PortalRoute, 'privacy' | 'terms'>) => void;
 }
-
-import heroPortalImage from '../assets/images/hero_not3metq_portal_1798550957871.jpg';
 
 const HERO_IMAGE_URL = heroPortalImage;
 
