@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { integrationConnections, users } from '../db/schema.ts';
 import { authenticateDeveloperApiKey } from './developer-api-keys.ts';
+import { authenticateOAuthBearer } from './oauth-server.ts';
 
 type JsonRpcRequest = {
   jsonrpc?: unknown;
@@ -57,16 +58,18 @@ function sendRpcError(res: Response, id: string | number | null, code: number, m
 export async function handleMcpRequest(req: Request, res: Response): Promise<void> {
   res.setHeader('Vary', 'Authorization');
   const authorization = req.headers.authorization ?? '';
-  const match = /^Bearer (ntq_live_[A-Za-z0-9_-]{30,})$/.exec(authorization);
+  const match = /^Bearer ((?:ntq_live_|ntq_oauth_)[A-Za-z0-9_-]{30,})$/.exec(authorization);
   if (!match) {
     res.setHeader('WWW-Authenticate', 'Bearer');
     res.status(401).json({ error: 'A NOT3METQ developer API key is required.' });
     return;
   }
 
-  let identity: Awaited<ReturnType<typeof authenticateDeveloperApiKey>>;
+  let identity: Awaited<ReturnType<typeof authenticateDeveloperApiKey>> | Awaited<ReturnType<typeof authenticateOAuthBearer>>;
   try {
-    identity = await authenticateDeveloperApiKey(match[1]);
+    identity = match[1].startsWith('ntq_oauth_')
+      ? await authenticateOAuthBearer(match[1])
+      : await authenticateDeveloperApiKey(match[1]);
   } catch {
     res.status(503).json({ error: 'Connector authentication is temporarily unavailable.' });
     return;
