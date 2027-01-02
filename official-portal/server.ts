@@ -1,4 +1,4 @@
-import { oauthMetadata, protectedResourceMetadata, registerOAuthClient, beginOAuthAuthorization, approveOAuthAuthorization, denyOAuthAuthorization, exchangeOAuthToken, revokeOAuthToken } from './src/lib/oauth-server.ts';
+import { oauthMetadata, protectedResourceMetadata, registerOAuthClient, beginOAuthAuthorization, approveOAuthAuthorization, denyOAuthAuthorization, exchangeOAuthToken, revokeOAuthToken, listConnectedOAuthApps, revokeConnectedOAuthApp } from './src/lib/oauth-server.ts';
 import dotenv from 'dotenv';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import multer from 'multer';
@@ -91,6 +91,8 @@ export function createApp() {
   app.post(['/oauth/register', '/api/oauth/register'], registerOAuthClient);
   app.get('/oauth/authorize', beginOAuthAuthorization);
   app.post('/api/oauth/approve', requireAuth, approveOAuthAuthorization);
+  app.get('/api/oauth/connections', requireAuth, listConnectedOAuthApps);
+  app.delete('/api/oauth/connections/:id', requireAuth, revokeConnectedOAuthApp);
   app.post('/api/oauth/deny', denyOAuthAuthorization);
   app.post(['/oauth/token', '/api/oauth/token'], exchangeOAuthToken);
   app.post(['/oauth/revoke', '/api/oauth/revoke'], revokeOAuthToken);
