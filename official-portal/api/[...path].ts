@@ -13,7 +13,7 @@ export default async function handler(req: any, res: any) {
         (typeof queryPath === 'string' ? queryPath : null);
 
       if (forwardedPath) {
-        if (!/^\/(?:api\/|v1\/)[a-zA-Z0-9/_-]*$/.test(forwardedPath)) {
+        if (!/^\/(?:api\/|v1\/)[a-zA-Z0-9/_-]*$/.test(forwardedPath) && forwardedPath !== '/mcp') {
           res.statusCode = 400;
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
           res.end(JSON.stringify({ error: 'Invalid forwarded API path.' }));
