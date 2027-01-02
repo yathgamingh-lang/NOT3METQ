@@ -87,7 +87,7 @@ export function createApp() {
 
   // OAuth 2.1 / PKCE endpoints. The consent POST is protected by the existing auth + MFA middleware.
   app.get('/.well-known/oauth-authorization-server', (_req, res) => res.setHeader('Cache-Control', 'public, max-age=300').json(oauthMetadata()));
-  app.get('/.well-known/oauth-protected-resource', (_req, res) => res.setHeader('Cache-Control', 'public, max-age=300').json(protectedResourceMetadata()));
+  app.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'], (_req, res) => res.setHeader('Cache-Control', 'public, max-age=300').json(protectedResourceMetadata()));
   app.post(['/oauth/register', '/api/oauth/register'], registerOAuthClient);
   app.get('/oauth/authorize', beginOAuthAuthorization);
   app.post('/api/oauth/approve', requireAuth, approveOAuthAuthorization);
