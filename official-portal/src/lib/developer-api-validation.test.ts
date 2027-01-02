@@ -9,6 +9,13 @@ describe('developer API key input validation', () => {
     });
   });
 
+  it('accepts the two least-privilege NOT3METQ MCP read scopes', () => {
+    expect(normalizeDeveloperApiKeyInput('ChatGPT connector', ['not3metq.profile.read', 'not3metq.integrations.read'])).toEqual({
+      name: 'ChatGPT connector',
+      scopes: ['not3metq.profile.read', 'not3metq.integrations.read'],
+    });
+  });
+
   it('rejects an empty or oversized key name', () => {
     expect(() => normalizeDeveloperApiKeyInput('   ', ['google.profile.read'])).toThrow('Key name must be 1–60 characters.');
     expect(() => normalizeDeveloperApiKeyInput('x'.repeat(61), ['google.profile.read'])).toThrow('Key name must be 1–60 characters.');

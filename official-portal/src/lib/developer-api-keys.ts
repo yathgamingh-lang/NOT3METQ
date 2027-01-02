@@ -4,7 +4,7 @@ import { db } from '../db/index.ts';
 import { developerApiKeys } from '../db/schema.ts';
 import { normalizeDeveloperApiKeyInput } from './developer-api-validation.ts';
 
-export const API_SCOPES = ['google.profile.read', 'github.profile.read', 'youtube.channel.read', 'youtube.videos.read', 'youtube.videos.write', 'youtube.analytics.read', 'youtube.playlists.read', 'youtube.comments.read'] as const;
+export const API_SCOPES = ['not3metq.profile.read', 'not3metq.integrations.read', 'google.profile.read', 'github.profile.read', 'youtube.channel.read', 'youtube.videos.read', 'youtube.videos.write', 'youtube.analytics.read', 'youtube.playlists.read', 'youtube.comments.read'] as const;
 export type ApiScope = typeof API_SCOPES[number];
 
 export function hashDeveloperKey(value: string): string {
