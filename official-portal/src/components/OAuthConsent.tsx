@@ -28,7 +28,7 @@ export function OAuthConsent() {
       const endpoint = approve ? '/api/oauth/approve' : '/api/oauth/deny';
       const payload = approve
         ? { client_id: clientId, redirect_uri: redirectUri, state, scope, code_challenge: codeChallenge }
-        : { redirect_uri: redirectUri, state };
+        : { client_id: clientId, redirect_uri: redirectUri, state };
       const response = await authFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
       const result = await response.json() as { redirect_url?: string; error?: string; error_description?: string };
       if (!response.ok || !result.redirect_url) throw new Error(result.error_description || result.error || 'Could not complete this authorization.');
