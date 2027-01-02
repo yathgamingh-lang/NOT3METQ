@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS oauth_clients (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 CREATE TABLE IF NOT EXISTS oauth_authorization_codes (
-  id BIGSERIAL PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   code_hash TEXT NOT NULL UNIQUE,
   client_id TEXT NOT NULL REFERENCES oauth_clients(client_id) ON DELETE CASCADE,
   user_uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS oauth_authorization_codes (
 CREATE INDEX IF NOT EXISTS idx_oauth_authorization_codes_expiry ON oauth_authorization_codes(expires_at);
 CREATE INDEX IF NOT EXISTS idx_oauth_authorization_codes_user ON oauth_authorization_codes(user_uid);
 CREATE TABLE IF NOT EXISTS oauth_access_tokens (
-  id BIGSERIAL PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   token_hash TEXT NOT NULL UNIQUE,
   client_id TEXT NOT NULL REFERENCES oauth_clients(client_id) ON DELETE CASCADE,
   user_uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
