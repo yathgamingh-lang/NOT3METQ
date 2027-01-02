@@ -266,7 +266,7 @@ export default function App() {
   }
 
   if (!meData) return null;
-  if (!meData.mfa?.complete && securityOpen) return <SecuritySetup user={meData.user} status={meData.mfa} onComplete={loadMe} onSkip={() => setSecurityOpen(false)} />;
+  if (!meData.mfa?.complete && (securityOpen || meData.mfa.enforcementActive)) return <SecuritySetup user={meData.user} status={meData.mfa} onComplete={loadMe} />;
   if (meData.mfa.authenticatorEnabled && meData.mfa.sessionVerified === false) return <SecurityLoginChallenge user={meData.user} onComplete={loadMe} />;
 
   const unreadCount = meData.notifications.filter((n) => !n.isRead).length;

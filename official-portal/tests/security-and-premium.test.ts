@@ -208,6 +208,7 @@ describe('Authentication-protected Express API routes', () => {
   it('keeps MFA and Developer API actions behind Firebase authentication', async () => {
     const protectedRequests: Array<[string, RequestInit]> = [
       ['/api/security/mfa/email-code', { method: 'POST' }],
+      ['/api/security/mfa/remind', { method: 'POST' }],
       ['/api/security/mfa/verify-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: '000000' }) }],
       ['/api/security/mfa/authenticator/start', { method: 'POST' }],
       ['/api/security/mfa/authenticator/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: '000000' }) }],

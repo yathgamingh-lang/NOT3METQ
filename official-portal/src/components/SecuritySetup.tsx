@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Copy, Download, Loader2, Mail, ShieldCheck, Smartphone } from 'lucide-react';
+import { Check, Copy, Download, KeyRound, Loader2, LockKeyhole, Mail, ShieldCheck, Smartphone } from 'lucide-react';
 import { acknowledgeMfaRecoveryCodesApi, confirmMfaAuthenticatorApi, regenerateMfaRecoveryCodesApi, sendMfaEmailCodeApi, startMfaAuthenticatorApi, verifyMfaEmailCodeApi } from '../lib/api.ts';
 import type { MfaStatus, PortalUser } from '../types/portal.ts';
 
@@ -105,7 +105,7 @@ export function SecuritySetup({ user, status, onComplete, onSkip }: Props) {
           </div>}
           {step === 'finish' && <div className="py-7 text-center">
             <div className="relative mx-auto mb-7 flex h-36 w-36 items-center justify-center"><div className="absolute inset-0 rounded-full border border-white/15 shadow-[0_0_55px_rgba(255,255,255,0.08)]" /><div className="absolute inset-3 rounded-full border border-white/10" /><div className="h-20 w-20 overflow-hidden rounded-full border border-white/20 bg-zinc-900">{user.avatarUrl ? <img src={user.avatarUrl} alt="Signed-in account avatar" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-3xl font-semibold">{user.displayName.slice(0,1).toUpperCase()}</div>}</div><div className="absolute inset-0 animate-[spin_5s_linear_infinite]"><div className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full border border-white/20 bg-[#111116] p-2 shadow-[0_0_20px_rgba(255,255,255,0.16)]"><Smartphone className="h-4 w-4 text-white" /></div></div></div>
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-300/20 bg-emerald-300/10"><Check className="h-6 w-6 text-emerald-300" /></div><h3 className="font-display text-2xl font-semibold text-white">Account authenticated</h3><p className="mt-2 text-sm text-zinc-400">Your NOT3METQ account is authenticated and unlocked.</p><p className="mt-6 font-display text-lg font-bold tracking-[0.18em] text-white">NOT3METQ</p>
+            <div className="relative mx-auto mb-5 flex h-24 w-24 items-center justify-center"><div className="absolute inset-0 animate-pulse rounded-full border border-[#d4af37]/30 shadow-[0_0_30px_rgba(212,175,55,.14)]" /><LockKeyhole className="h-14 w-14 text-[#d4af37] animate-[unlock_1.4s_ease-in-out_forwards]" /><KeyRound className="absolute -right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-[#d4af37] animate-[key-turn_1.2s_ease-in-out_forwards]" /></div><div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full border border-[#d4af37]/30"><Check className="h-5 w-5 text-[#d4af37]" /></div><h3 className="font-display text-2xl font-semibold text-white">Account authenticated</h3><p className="mt-2 text-sm text-zinc-400">Your NOT3METQ account is authenticated and unlocked.</p><p className="mt-6 font-display text-lg font-bold tracking-[0.18em] text-white">NOT3METQ</p>
           </div>}
           {error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-zinc-300">{notice}</p>}
