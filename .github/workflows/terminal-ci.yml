@@ -95,7 +95,10 @@ jobs:
       - name: Report npm dependency audit details
         run: |
           npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); console.log('npm audit summary:', JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name,v] of Object.entries(a.vulnerabilities ?? {})) console.log(name + ': ' + v.severity + ', direct=' + v.isDirect + ', fix=' + JSON.stringify(v.fixAvailable));"
+          node -e "const a=require('./npm-audit.json'); console.log('npm audit summary:', JSON.stringify(a.metadata?.vulnerabilities ?? {})); console.log('Full advisory details:', JSON.stringify(a.vulnerabilities ?? {}, null, 2));"
+          npm ls drizzle-kit @esbuild-kit/core-utils @esbuild-kit/esm-loader esbuild --all || true
+      - name: Verify reviewed install-script policy
+        run: npm install-scripts ls
       - name: Check production migration runner syntax
         run: |
           node --check scripts/migrate-social-integrations.mjs
