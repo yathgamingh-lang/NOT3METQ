@@ -6,7 +6,7 @@
     },
     {
       "source": "/v1/:path*",
-      "destination": "/api/me?__not3_path=/v1/:path*"
+      "destination": "/api/v1/:path*"
     },
     {
       "source": "/api/:first/:path*",
