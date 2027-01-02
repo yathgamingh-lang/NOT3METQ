@@ -1,7 +1,20 @@
 {
   "rewrites": [
-    { "source": "/api/health/ready", "destination": "/api/health?readiness=1" },
-    { "source": "/v1/:path*", "destination": "/api/v1/:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/health/ready",
+      "destination": "/api/health?readiness=1"
+    },
+    {
+      "source": "/v1/:path*",
+      "destination": "/api/me?__not3_path=/v1/:path*"
+    },
+    {
+      "source": "/api/:first/:path*",
+      "destination": "/api/me?__not3_path=/api/:first/:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ]
 }
