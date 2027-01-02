@@ -84,7 +84,7 @@ export function PortalShell({
             onClick={() => selectRoute('overview')}
             className="flex w-full items-center px-3 py-2 text-left"
           >
-            <span className="font-display text-xl font-bold tracking-[0.16em] text-[#f5f5f7]">
+            <span className="brand-mark font-display text-xl font-bold tracking-[0.16em]">
               NOT3METQ
             </span>
           </button>
@@ -146,7 +146,7 @@ export function PortalShell({
           <div className="flex h-full w-72 max-w-[85vw] flex-col justify-between border-r border-white/10 bg-[#08080b] p-5">
             <div>
               <div className="flex items-center justify-between">
-                <span className="font-display text-lg font-bold tracking-[0.16em] text-[#f5f5f7]">
+                <span className="brand-mark font-display text-lg font-bold tracking-[0.16em]">
                   NOT3METQ
                 </span>
                 <button

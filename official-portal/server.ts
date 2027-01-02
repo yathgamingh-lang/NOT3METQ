@@ -83,7 +83,18 @@ export function createApp() {
 
   app.use(express.json({ limit: '1mb' }));
 
-  app.get('/api/health', (_req, res) => {
+  app.get('/api/health', async (req, res) => {
+    // Vercel maps the nested readiness URL onto this known-good function route.
+    if (req.query['readiness'] === '1') {
+      try {
+        await checkDevicePairingStorage();
+        res.json({ status: 'ready', database: 'connected', devicePairing: 'ready' });
+      } catch (error) {
+        console.error('Readiness check failed:', error);
+        res.status(503).json({ status: 'not_ready', database: 'unavailable' });
+      }
+      return;
+    }
     res.json({
       status: 'ok',
       service: 'NOT3METQ Official Portal',

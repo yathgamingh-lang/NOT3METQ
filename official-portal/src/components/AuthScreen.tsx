@@ -112,7 +112,7 @@ export function AuthScreen({ onNavigateLegal }: AuthScreenProps) {
         <div className="absolute inset-0 bg-gradient-to-t from-[#060608] via-[#060608]/55 to-[#060608]/45" />
 
         <div className="relative z-10 flex items-center justify-between px-12 pt-10">
-          <span className="font-display text-xl font-bold tracking-[0.14em] text-[#f5f5f7]">
+          <span className="brand-mark font-display text-xl font-bold tracking-[0.14em]">
             NOT3METQ
           </span>
           <span className="text-xs tracking-[0.16em] text-[#d4af37]/90">NOTQSHO</span>
