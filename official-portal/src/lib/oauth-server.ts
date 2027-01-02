@@ -242,3 +242,42 @@ export async function authenticateOAuthBearer(raw: string) {
   if (!token) return null;
   return { userUid: token.userUid, scopes: token.scopes.split(/\s+/).filter(Boolean), rateLimited: false };
 }
+
+export async function listConnectedOAuthApps(req: AuthRequest, res: Response) {
+  try {
+    const rows = await db.select({
+      id: oauthAccessTokens.id,
+      clientId: oauthAccessTokens.clientId,
+      clientName: oauthClients.clientName,
+      scopes: oauthAccessTokens.scopes,
+      createdAt: oauthAccessTokens.createdAt,
+      expiresAt: oauthAccessTokens.expiresAt,
+      revokedAt: oauthAccessTokens.revokedAt,
+    }).from(oauthAccessTokens)
+      .innerJoin(oauthClients, eq(oauthAccessTokens.clientId, oauthClients.clientId))
+      .where(eq(oauthAccessTokens.userUid, req.dbUser!.uid));
+    json(res, 200, { connections: rows });
+  } catch {
+    oauthError(res, 503, 'server_error', 'Connected apps are temporarily unavailable.');
+  }
+}
+
+export async function revokeConnectedOAuthApp(req: AuthRequest, res: Response) {
+  const id = Number.parseInt(String(req.params['id']), 10);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    oauthError(res, 400, 'invalid_request', 'Invalid connected app identifier.');
+    return;
+  }
+  try {
+    const [revoked] = await db.update(oauthAccessTokens).set({ revokedAt: new Date() })
+      .where(and(
+        eq(oauthAccessTokens.id, id),
+        eq(oauthAccessTokens.userUid, req.dbUser!.uid),
+        isNull(oauthAccessTokens.revokedAt),
+      )).returning({ id: oauthAccessTokens.id });
+    if (!revoked) { oauthError(res, 404, 'not_found', 'Active connected app token not found.'); return; }
+    json(res, 200, { revoked: true });
+  } catch {
+    oauthError(res, 503, 'server_error', 'Could not revoke this connected app.');
+  }
+}
