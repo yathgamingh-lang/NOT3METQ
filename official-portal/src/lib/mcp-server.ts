@@ -34,6 +34,16 @@ const TOOLS = [
   },
 ] as const;
 
+function parseConnectionScopes(value: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter((scope): scope is string => typeof scope === 'string');
+  } catch {
+    // Older records may use a space-delimited scope string.
+  }
+  return value.split(/\\s+/).filter(Boolean);
+}
+
 function sendRpc(res: Response, id: string | number | null, result: unknown, status = 200) {
   res.status(status).setHeader('Cache-Control', 'no-store');
   res.type('application/json').send({ jsonrpc: '2.0', id, result });
@@ -152,7 +162,7 @@ export async function handleMcpRequest(req: Request, res: Response): Promise<voi
       }).from(integrationConnections).where(eq(integrationConnections.userUid, identity.userUid));
       const safeConnections = connections.map((connection) => ({
         ...connection,
-        scopes: connection.scopes.split(' ').filter(Boolean),
+        scopes: parseConnectionScopes(connection.scopes),
       }));
       sendRpc(res, id, {
         content: [{ type: 'text', text: JSON.stringify(safeConnections) }],
