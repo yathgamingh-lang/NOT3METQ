@@ -60,7 +60,8 @@ export async function handleMcpRequest(req: Request, res: Response): Promise<voi
   const authorization = req.headers.authorization ?? '';
   const match = /^Bearer ((?:ntq_live_|ntq_oauth_)[A-Za-z0-9_-]{30,})$/.exec(authorization);
   if (!match) {
-    res.setHeader('WWW-Authenticate', 'Bearer');
+    const issuer = (process.env['NOT3METQ_PUBLIC_URL'] || 'https://not3metq-official-portal.vercel.app').replace(/\\/$/, '');
+    res.setHeader('WWW-Authenticate', 'Bearer resource_metadata="' + issuer + '/.well-known/oauth-protected-resource"');
     res.status(401).json({ error: 'A NOT3METQ developer API key is required.' });
     return;
   }
