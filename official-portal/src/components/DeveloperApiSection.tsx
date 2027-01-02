@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Copy, KeyRound, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { authFetch } from '../lib/firebase.ts';
 
-type Scope = 'google.profile.read' | 'github.profile.read' | 'youtube.channel.read' | 'youtube.videos.read' | 'youtube.videos.write' | 'youtube.analytics.read' | 'youtube.playlists.read' | 'youtube.comments.read';
+type Scope = 'not3metq.profile.read' | 'not3metq.integrations.read' | 'google.profile.read' | 'github.profile.read' | 'youtube.channel.read' | 'youtube.videos.read' | 'youtube.videos.write' | 'youtube.analytics.read' | 'youtube.playlists.read' | 'youtube.comments.read';
 type KeyRow = { id: number; name: string; keyPrefix: string; scopes: Scope[]; status: string; lastUsedAt: string | null; createdAt: string; revokedAt: string | null };
 const ALL_SCOPES: Array<{ id: Scope; label: string; detail: string }> = [
+  { id: 'not3metq.profile.read', label: 'NOT3METQ account read', detail: 'Allow the connector to read your own portal profile and membership status.' },
+  { id: 'not3metq.integrations.read', label: 'NOT3METQ integrations read', detail: 'Allow the connector to list your connected providers and granted scopes; never exposes provider tokens.' },
   { id: 'google.profile.read', label: 'Google profile read', detail: 'Read your connected Google identity.' },
   { id: 'github.profile.read', label: 'GitHub profile read', detail: 'Read your connected GitHub profile; no repository write access.' },
   { id: 'youtube.channel.read', label: 'YouTube channel read', detail: 'Read your connected YouTube channel.' },
@@ -28,7 +30,7 @@ async function json<T>(res: Response): Promise<T> {
 export function DeveloperApiSection() {
   const [keys, setKeys] = useState<KeyRow[]>([]);
   const [name, setName] = useState('My AI Studio project');
-  const [scopes, setScopes] = useState<Scope[]>(['google.profile.read', 'youtube.channel.read', 'youtube.videos.read']);
+  const [scopes, setScopes] = useState<Scope[]>(['not3metq.profile.read']);
   const [newSecret, setNewSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -64,6 +66,7 @@ export function DeveloperApiSection() {
     <div className="glass-surface rounded-2xl p-5 sm:p-6"><h3 className="font-semibold text-[#f5f5f7]">Your keys</h3>
       {keys.length === 0 ? <p className="mt-3 text-sm text-[#a1a1aa]">No API keys created yet.</p> : <div className="mt-4 space-y-3">{keys.map((key) => <div key={key.id} className="rounded-xl border border-white/10 bg-white/[0.025] p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm font-medium text-[#f5f5f7]">{key.name}</p><code className="mt-1 block text-xs text-[#a1a1aa]">{key.keyPrefix}••••••••</code><p className="mt-2 text-xs text-[#a1a1aa]">{key.scopes.join(' · ')}</p><p className="mt-1 text-[11px] text-[#71717a]">Created {new Date(key.createdAt).toLocaleString()} · Last used {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString() : 'Never'}</p></div><div className="flex items-center gap-2"><span className={key.status === 'active' ? 'text-xs text-emerald-300' : 'text-xs text-rose-300'}>{key.status}</span>{key.status === 'active' && <button disabled={busy} onClick={() => void revoke(key.id)} aria-label={'Revoke ' + key.name} className="rounded-lg border border-rose-500/20 p-2 text-rose-300 hover:bg-rose-500/10"><Trash2 className="h-4 w-4"/></button>}</div></div></div>)}</div>}
     </div>
+    <div className="rounded-2xl border border-[#d4af37]/20 bg-[#d4af37]/[0.04] p-5"><h3 className="text-sm font-semibold text-[#f5f5f7]">ChatGPT / MCP connector</h3><p className="mt-2 text-xs text-[#a1a1aa]">MCP endpoint: https://not3metq-official-portal.vercel.app/mcp</p><p className="mt-2 text-xs text-[#a1a1aa]">Create a key with only the NOT3METQ read permissions above, then configure the MCP client to send it as a server-side Bearer credential. Revoke it here any time. Never paste it into a public prompt, browser code, or shared chat.</p><p className="mt-2 text-xs text-amber-300">This first connector release uses a scoped API key. Google sign-in and the portal MFA protect key creation; a separate ChatGPT OAuth consent flow is still planned.</p></div>
     <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5"><h3 className="text-sm font-semibold text-[#f5f5f7]">Gateway quick start</h3><p className="mt-2 text-xs text-[#a1a1aa]">Base URL: https://not3metq-official-portal.vercel.app/v1</p><pre className="mt-3 overflow-x-auto rounded-xl bg-black/40 p-4 text-xs leading-6 text-[#d4d4d8]">{'curl https://not3metq-official-portal.vercel.app/v1/youtube/videos \\\n  -H "Authorization: Bearer $NOT3METQ_API_KEY"'}</pre><p className="mt-3 text-xs text-[#a1a1aa]">Available: GET /me, GET /github/profile, GET /youtube/channel, GET /youtube/videos, GET /youtube/analytics, GET /youtube/playlists, GET /youtube/videos/:id/comments, PATCH /youtube/videos/:id. Never put the key in browser code or a public repository.</p></div>
   </div>;
 }
