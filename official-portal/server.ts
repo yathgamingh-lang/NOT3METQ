@@ -83,6 +83,13 @@ export function createApp() {
 
   app.use(express.json({ limit: '1mb' }));
 
+  // Remote MCP endpoint. Authentication is a per-user NOT3METQ developer key;
+  // handlers expose only the read scopes explicitly granted to that key.
+  app.post('/mcp', async (req, res) => {
+    const { handleMcpRequest } = await import('./src/lib/mcp-server.ts');
+    await handleMcpRequest(req, res);
+  });
+
   // Vercel may invoke the Express entrypoint directly for rewritten /api/v1/*
   // requests instead of passing through api/[...path].ts. Normalize that
   // internal prefix here as well so the public /v1 routes always match.
