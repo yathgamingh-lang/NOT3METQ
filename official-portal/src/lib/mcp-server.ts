@@ -41,7 +41,7 @@ function parseConnectionScopes(value: string): string[] {
   } catch {
     // Older records may use a space-delimited scope string.
   }
-  return value.split(/\\s+/).filter(Boolean);
+  return value.split(/\s+/).filter(Boolean);
 }
 
 function sendRpc(res: Response, id: string | number | null, result: unknown, status = 200) {
