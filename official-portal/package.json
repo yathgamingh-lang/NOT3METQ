@@ -53,5 +53,13 @@
     "jwks-rsa": {
       "jose": "^5.10.0"
     }
+  },
+  "allowScripts": {
+    "@google/genai@2.32.0": false,
+    "esbuild@0.25.12": true,
+    "protobufjs@7.6.6": true,
+    "esbuild@0.18.20": true,
+    "@firebase/util@1.15.4": true,
+    "esbuild@0.28.2": true
   }
 }
