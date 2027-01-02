@@ -76,6 +76,21 @@ curl -X PATCH 'https://not3metq-official-portal.vercel.app/v1/youtube/videos/VID
   --data '{"title":"Updated title","confirm":true}'
 ```
 
+## MCP connector (initial read-only release)
+
+Endpoint: `https://not3metq-official-portal.vercel.app/mcp`
+
+The MCP endpoint currently authenticates with a NOT3METQ developer API key in the HTTP Bearer authorization header. Create the key only after signing in to your own portal account and completing the existing MFA requirement. Grant only the MCP scopes required by the client:
+
+- `not3metq.profile.read`: read your own display name, account email, membership status, premium status, and account creation date.
+- `not3metq.integrations.read`: list your own connected provider names, account labels, granted provider scopes, and connection timestamps. Provider access/refresh tokens are never returned.
+
+Supported MCP methods in this first release: `initialize`, `ping`, `tools/list`, and `tools/call`. Available tools are filtered by the key's scopes. The connector does not expose write, deployment, deletion, billing, arbitrary URL fetch, shell, SQL, or admin operations.
+
+The API key is user-owned, revocable from the Developer API section, stored as a SHA-256 hash, and subject to the existing per-key rate limit. Keep the secret server-side and never paste it into public chats or browser code.
+
+**Important:** This is a scoped API-key authentication phase, not the planned OAuth 2.1 authorization-code + PKCE flow. Google sign-in and mandatory MFA protect the portal session used to create the key; ChatGPT does not yet receive a separate OAuth consent screen. Do not describe this release as one-click Google OAuth linking. ChatGPT plan/workspace support for arbitrary custom MCP servers also varies; public hosting does not guarantee availability on every plan.
+
 ## Google AI Studio Build projects
 
 Use the Build app's server-side secret setting for `NOT3METQ_API_KEY`. Call the gateway only from server-side code (for example, a Node server route), not directly from a public React component. The browser should call your own app route; your server route reads the secret and forwards the request to NOT3METQ. AI Studio does not automatically request a custom NOT3METQ key on its own: your app must provide its own configuration flow or rely on the secret configured by its owner.
