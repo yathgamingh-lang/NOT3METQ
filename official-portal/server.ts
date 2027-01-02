@@ -83,16 +83,17 @@ export function createApp() {
   });
 
   app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: false, limit: '32kb' }));
 
   // OAuth 2.1 / PKCE endpoints. The consent POST is protected by the existing auth + MFA middleware.
   app.get('/.well-known/oauth-authorization-server', (_req, res) => res.setHeader('Cache-Control', 'public, max-age=300').json(oauthMetadata()));
   app.get('/.well-known/oauth-protected-resource', (_req, res) => res.setHeader('Cache-Control', 'public, max-age=300').json(protectedResourceMetadata()));
-  app.post('/api/oauth/register', registerOAuthClient);
+  app.post(['/oauth/register', '/api/oauth/register'], registerOAuthClient);
   app.get('/oauth/authorize', beginOAuthAuthorization);
   app.post('/api/oauth/approve', requireAuth, approveOAuthAuthorization);
   app.post('/api/oauth/deny', denyOAuthAuthorization);
-  app.post('/api/oauth/token', exchangeOAuthToken);
-  app.post('/api/oauth/revoke', revokeOAuthToken);
+  app.post(['/oauth/token', '/api/oauth/token'], exchangeOAuthToken);
+  app.post(['/oauth/revoke', '/api/oauth/revoke'], revokeOAuthToken);
 
   // Remote MCP endpoint. Authentication is a per-user NOT3METQ developer key;
   // handlers expose only the read scopes explicitly granted to that key.
