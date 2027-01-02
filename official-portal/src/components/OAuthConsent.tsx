@@ -9,6 +9,7 @@ const SCOPE_LABELS: Record<string, string> = {
 export function OAuthConsent() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const clientId = params.get('client_id') ?? '';
+  const clientName = params.get('client_name') ?? 'ChatGPT-compatible MCP client';
   const redirectUri = params.get('redirect_uri') ?? '';
   const state = params.get('state') ?? '';
   const scope = params.get('scope') ?? '';
@@ -45,7 +46,7 @@ export function OAuthConsent() {
         <div><p className="text-xs font-semibold tracking-[0.22em] text-[#d4af37]">NOT3METQ</p><p className="text-xs text-[#a1a1aa]">Secure account connection</p></div>
       </div>
       <h1 className="font-display text-2xl font-semibold">Connect your account?</h1>
-      <p className="mt-2 text-sm leading-6 text-[#a1a1aa]">A ChatGPT-compatible MCP client is requesting access to your NOT3METQ account. Review each permission before approving.</p>
+      <p className="mt-2 text-sm leading-6 text-[#a1a1aa]">{clientName} is requesting access to your NOT3METQ account. Review each permission before approving.</p>
       {valid ? <>
         <div className="mt-6 rounded-xl border border-white/10 bg-black/25 p-4">
           <p className="text-xs text-[#a1a1aa]">Registered client ID</p>
